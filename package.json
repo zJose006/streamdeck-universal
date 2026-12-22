@@ -1,7 +1,7 @@
 {
   "name": "streamdeck-universal",
   "productName": "StreamDeck Universal",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "Aplicación para Windows que da vida a los paneles de teclas con pantalla tipo Stream Deck de otras marcas",
   "main": "src/main.js",
@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@elgato-stream-deck/node": "^7.9.0",
+    "electron-updater": "^6.8.11",
     "koffi": "^3.5.1",
     "node-hid": "^3.5.0",
     "qrcode-generator": "^2.0.4",

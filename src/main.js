@@ -1,11 +1,13 @@
-const { app, BrowserWindow, Tray, Menu, nativeImage, ipcMain, dialog, shell, safeStorage } = require('electron');
+const { app, BrowserWindow, Tray, Menu, nativeImage, ipcMain, dialog, shell, safeStorage, net } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 const { randomUUID } = require('node:crypto');
 const { pathToFileURL } = require('node:url');
 const { execFile } = require('node:child_process');
 const { Devices } = require('./device');
-const { Plugins, DEVICE, extract } = require('./plugins');
+const { Plugins, DEVICE, extract, unsupported } = require('./plugins');
+const createStore = require('./store');
+const { Updater } = require('./updater');
 const createActions = require('./actions');
 const { newKey, newPage, newProfile, importProfile, cloneKey, cloneProfile } = require('./profiles');
 const foreground = require('./foreground');
@@ -22,6 +24,9 @@ const { TEMPLATES, exeOf, isInstalled, soundpadProfile, obsProfile, fromTemplate
 
 const VENDOR_APP = 'mars gaming msd.exe';
 const VENDOR_WATCHER = 'streamdockwatcher.exe';
+const updater = new Updater(app.isPackaged ? require('electron-updater').autoUpdater : null);
+const UPDATE_EVERY = 24 * 3600e3;
+const store = createStore((...args) => net.fetch(...args));
 const PRELOADED = path.join(__dirname, '..', 'plugins'); // plugins que se instalan solos al arrancar
 
 if (!app.requestSingleInstanceLock()) app.quit();
@@ -229,6 +234,9 @@ const PROGRAMS = ['OBS', 'Soundpad']; // con acciones propias, además de los de
 const TINTS = { Sistema: '#7ab0ff', Deck: '#ffb454', Multiacción: '#c99bff', Sonido: '#5fd6a5', Información: '#5ccfe6', Apps: '#ff8fb1', Soundpad: '#ff9d5c', OBS: '#b9c2d0' };
 const iconOf = (action, settings) => (typeof action.icon === 'function' ? action.icon(settings) : action.icon);
 
+// Un perfil de navegador vale para varios: lleva siempre el mismo icono, no el del último usado.
+const exeFor = (p) => (appsOf(p).includes('chrome.exe') && exeOf('browser')) || p.exe;
+
 // Icono dibujado en la tecla: el elegido por el usuario, el del programa que abre o el de la acción.
 function keyGlyph(key) {
   const action = builtin(key.action);
@@ -237,13 +245,13 @@ function keyGlyph(key) {
   if (key.icon || !action) return {};
   // Etiqueta de un perfil: el icono de su programa, o el genérico si no se encuentra.
   if (key.action === 'label' && key.settings.app) {
-    const own = programIcon(profile().exe);
+    const own = programIcon(exeFor(profile()));
     return own ? { badge: own } : { glyph: key.settings.app, tint };
   }
   if (action.bare) return {};
   const target = key.action === 'page' && key.settings.profile !== profile().id && config.profiles.find((p) => p.id === key.settings.profile);
   const badge = programIcon(key.action === 'open' ? key.settings.target
-    : key.action === 'soundpad' ? installed('Soundpad') : target && (target.exe || installed({ 'obs64.exe': 'OBS', 'soundpad.exe': 'Soundpad' }[target.app])));
+    : key.action === 'soundpad' ? installed('Soundpad') : target && (exeFor(target) || installed({ 'obs64.exe': 'OBS', 'soundpad.exe': 'Soundpad' }[target.app])));
   return badge ? { badge } : { glyph: iconOf(action, key.settings), tint };
 }
 
@@ -312,9 +320,9 @@ const shown = (fields) => fields?.map((field) => ({
 // `name` identifica la categoría; `title` es lo que se ve.
 // Categoría con las teclas ya hechas de un programa.
 function presetGroup(id) {
-  const { name, icon, tint } = TEMPLATES[id];
+  const { name, icon, tint, note } = TEMPLATES[id];
   return {
-    name, title: t(name), glyph: icon, tint, icon: programIcon(exeOf(id)) || undefined, folded: true, kind: 'program', installed: isInstalled(id),
+    name, title: t(name), note: note && t(note), glyph: icon, tint, icon: programIcon(exeOf(id)) || undefined, folded: true, kind: 'program', installed: isInstalled(id),
     actions: presets(id).map(({ id: uuid, key }) => {
       const action = actions[key.action];
       const shortcut = key.action === 'hotkey';
@@ -352,6 +360,7 @@ function pushState() {
     formats: device.formats,
     devices: device.names.map((name) => t(name)),
     remote: remoteState,
+    update: updater.state,
     obs: { status: obs.state.status, saved: !!config.obs?.password },
     actions: groups,
     profiles: config.profiles.map((p) => ({ id: p.id, name: p.name, app: p.app, preset: isPreset(p), pages: p.pages.map(({ id, name }) => ({ id, name })) })),
@@ -394,16 +403,20 @@ async function setRemote(on) {
     config.remote.on = false;
     throw error;
   } finally {
-    let qr;
-    if (remote.url) {
-      const code = qrcode(0, 'M');
-      code.addData(remote.url);
-      code.make();
-      qr = `data:image/svg+xml,${encodeURIComponent(code.createSvgTag({ cellSize: 4, margin: 16, scalable: true }))}`;
-    }
-    remoteState = { on: !!remote.url, url: remote.url, qr };
-    pushState();
+    showRemote();
   }
+}
+
+function showRemote() {
+  let qr;
+  if (remote.url) {
+    const code = qrcode(0, 'M');
+    code.addData(remote.url);
+    code.make();
+    qr = `data:image/svg+xml,${encodeURIComponent(code.createSvgTag({ cellSize: 4, margin: 16, scalable: true }))}`;
+  }
+  remoteState = { on: !!remote.url, url: remote.url, qr, offline: !!remote.url?.includes('//127.'), visited: false };
+  pushState();
 }
 
 // ---------- Navegación ----------
@@ -615,7 +628,7 @@ function followApp() {
     settled = false;
     if (!target) return;
     if (target.exe !== file) {
-      target.exe = file; // para mostrar su icono: el del último navegador usado, por ejemplo
+      target.exe = file; // para mostrar su icono
       save();
       drawAll();
     }
@@ -685,15 +698,24 @@ function announceApps(plugin, before, now) {
 
 // ---------- Interfaz ----------
 
-async function installPlugin(file) {
+async function installPlugin(file, repo) {
   const unpacked = await plugins.unpack(file);
   const { manifest } = unpacked;
+  const problem = unsupported(manifest);
+  if (problem) throw new Error(problem);
   const { response } = await dialog.showMessageBox(win, {
     type: 'question', buttons: [t('Instalar'), t('Cancelar')], defaultId: 0, cancelId: 1,
     message: t('¿Instalar {0} {1}?', manifest.Name, manifest.Version),
-    detail: t('Autor declarado: {0}\n\nEl plugin ejecuta su propio programa en tu PC. Instálalo solo si confías en su origen.', manifest.Author),
+    detail: t('Autor declarado: {0}\n\nEl plugin ejecuta su propio programa en tu PC. Instálalo solo si confías en su origen.', manifest.Author)
+      + (repo ? `\n\n${t('Descargado de github.com/{0}. Nadie lo ha revisado.', repo)}` : ''),
   });
-  if (response === 0) await finishInstall(unpacked);
+  if (response !== 0) return false;
+  await finishInstall(unpacked);
+  if (repo) {
+    (config.pluginRepos ||= {})[manifest.UUID] = repo;
+    save();
+  }
+  return true;
 }
 
 async function finishInstall(unpacked) {
@@ -760,6 +782,12 @@ const api = {
   close: () => win.close(),
   frame(pos, frames) { device.setImage(pos, frames); },
   remote: setRemote,
+  // Al abrir la ventana del móvil: la red puede haber cambiado desde que se arrancó.
+  async locateRemote() {
+    const before = remote.url;
+    if (before) await remote.locate();
+    if (remote.url !== before) showRemote();
+  },
   // Cambia la clave: los móviles que entraban con la anterior quedan fuera.
   newLink() {
     config.remote.token = newToken();
@@ -780,6 +808,8 @@ const api = {
     save();
     return obs.reconnect().finally(pushState);
   },
+  checkUpdate: () => updater.check(),
+  installUpdate: () => updater.install(),
   quit: () => app.quit(),
   link(name) {
     if (['releases', 'issues'].includes(name)) shell.openExternal(`https://github.com/zJose006/streamdeck-universal/${name}`);
@@ -996,6 +1026,23 @@ const api = {
     const file = await pick({ filters: [{ name: t('Plugin de Stream Deck'), extensions: ['streamDeckPlugin'] }] });
     if (file) await installPlugin(file);
   },
+  async store() {
+    const repos = new Set(Object.entries(config.pluginRepos || {}).filter(([uuid]) => plugins.list.has(uuid)).map(([, repo]) => repo));
+    return (await store.list()).map((plugin) => ({ ...plugin, installed: repos.has(plugin.repo) }));
+  },
+  async installFrom(repo) {
+    const dir = fs.mkdtempSync(path.join(app.getPath('temp'), 'streamdeck-plugin-'));
+    try {
+      const file = path.join(dir, 'plugin.streamDeckPlugin');
+      fs.writeFileSync(file, await store.download(repo));
+      return await installPlugin(file, repo);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  },
+  openRepo(repo) {
+    if (createStore.REPO.test(repo)) shell.openExternal(`https://github.com/${repo}`);
+  },
   async removePlugin(uuid) {
     if (!await confirm(t('¿Desinstalar este plugin? Sus teclas se quedan, pero dejarán de funcionar.'))) return;
     await plugins.remove(uuid);
@@ -1086,7 +1133,12 @@ async function start() {
     pushState();
     drawAll();
   });
+  remote.on('visit', () => {
+    remoteState.visited = true;
+    pushState();
+  });
   remote.on('phone', (phone) => {
+    remoteState.visited = false;
     device.add(randomUUID(), phone);
     if (blank) phone.setBrightness(0);
   });
@@ -1132,6 +1184,11 @@ async function start() {
   setInterval(tick, 1000);
   setInterval(followApp, 300);
   if (config.remote?.on) setRemote(true).catch((error) => notify(error.message));
+
+  updater.on('change', pushState);
+  updater.on('found', (version) => notify(t('Hay una versión nueva: {0}. Instálala desde Ajustes.', version)));
+  setTimeout(() => updater.check(true), 10e3);
+  setInterval(() => updater.check(true), UPDATE_EVERY);
 }
 
 app.on('window-all-closed', () => {});

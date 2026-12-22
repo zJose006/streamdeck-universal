@@ -71,7 +71,7 @@ class Phone extends Screen {
   async close() { this.disconnect(); }
 }
 
-// Emite `phone` con cada móvil que entra y `show` (perfil, página) cuando pide otra página.
+// Emite `visit` cuando un aparato abre la página, `phone` con cada móvil que entra y `show` (perfil, página) cuando pide otra página.
 class Remote extends EventEmitter {
   constructor(host = '0.0.0.0', port = PORT) {
     super();
@@ -88,6 +88,7 @@ class Remote extends EventEmitter {
       let body = fs.readFileSync(path.join(__dirname, 'remote', file[0]));
       if (file[0].endsWith('.html')) body = String(body).replace(/\{\{(.+?)\}\}/g, (_, text) => (text === 'lang' ? language() : t(text)));
       response.writeHead(200, { ...HEADERS, 'Content-Type': file[1] }).end(body);
+      if (file[0].endsWith('.html')) this.emit('visit');
     });
     const sockets = new WebSocketServer({ server, path: '/ws', maxPayload: 1024 });
     sockets.on('error', () => {}); // ya lo cuenta `server`
@@ -96,8 +97,14 @@ class Remote extends EventEmitter {
       server.once('error', (error) => reject(error.code === 'EADDRINUSE' ? new Error(t('El puerto {0} está ocupado por otro programa', this.port)) : error));
       server.listen(this.port, this.host, resolve);
     });
-    Object.assign(this, { server, sockets });
-    this.url = `http://${await localAddress()}:${server.address().port}/#${token}`; // tras la almohadilla: no viaja en la petición
+    Object.assign(this, { server, sockets, token });
+    await this.locate();
+  }
+
+  // La dirección cambia con la red, y al iniciar con Windows puede que aún no haya.
+  async locate() {
+    const address = await localAddress();
+    if (this.server) this.url = `http://${address}:${this.server.address().port}/#${this.token}`; // tras la almohadilla: no viaja en la petición
   }
 
   welcome(socket) {

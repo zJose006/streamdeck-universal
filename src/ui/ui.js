@@ -334,6 +334,7 @@ function render(next) {
   $('language').value = state.language;
   $('follow').checked = state.follow;
   $('version').textContent = state.version;
+  renderUpdate(state.update);
   $('animate').checked = state.animate;
   $('screen-off').value = state.screenOff;
   $('profile-name').textContent = profile.name;
@@ -382,6 +383,7 @@ function renderActions() {
     const details = el('details', { open: !closed.has(id) },
       title,
       ...(group.error ? [el('p', { className: 'error', textContent: group.error })] : []),
+      ...(group.note ? [el('p', { className: 'legend', textContent: group.note })] : []),
       ...(group.actions.some((action) => action.anywhere) ? [el('p', { className: 'legend' }, star(), t('Funciona desde cualquier app'))] : []),
       ...group.actions.filter((action) => action.only !== 'step').map((action) => {
         const art = el('span', {}, action.icon ? el('img', { src: action.icon, alt: '' }) : icon(action.glyph || 'puzzle'));
@@ -434,12 +436,14 @@ function renderCategories() {
     const about = [t(group.count === 1 ? '{0} acción' : '{0} acciones', group.count)];
     if (group.kind === 'program') about.push(group.installed ? t('Instalado') : t('No instalado'));
     if (group.kind === 'plugin') about.push('Plugin');
+    if (group.note) about.push(group.note);
     const input = el('input', { type: 'checkbox', className: 'switch', role: 'switch', checked: !group.hidden });
     input.onchange = () => {
       call('category', group.uuid || group.name, input.checked);
       countCategories();
     };
     const row = el('label', {}, logoOf(group), el('span', {}, el('strong', { textContent: group.title }), el('small', { textContent: about.join(' · ') })), input);
+    row.dataset.name = `${group.title} ${group.note || ''}`;
     row.dataset.kind = group.kind;
     row.dataset.installed = group.kind !== 'program' || group.installed;
     return row;
@@ -452,13 +456,56 @@ function filterCategories() {
   const words = plain($('category-search').value).split(/\s+/).filter(Boolean);
   let any = false;
   for (const row of $('category-list').children) {
-    const name = plain(row.querySelector('strong').textContent);
+    const name = plain(row.dataset.name);
     const fits = { all: true, on: row.querySelector('input').checked, installed: row.dataset.installed === 'true' }[categoryFilter] ?? row.dataset.kind === categoryFilter;
     row.hidden = !fits || !words.every((word) => name.includes(word));
     any ||= !row.hidden;
   }
   for (const button of $('category-filters').children) button.ariaPressed = String(button.dataset.filter === categoryFilter);
   $('no-categories').hidden = any;
+}
+
+// Buscador de plugins. La lista llega entera una vez y se filtra aquí.
+const STORE_ROWS = 50;
+let store = [];
+async function openStore() {
+  $('store-search').value = '';
+  $('store').showModal();
+  if (!store.length) {
+    $('store-list').replaceChildren();
+    $('store-status').textContent = t('Buscando en GitHub…');
+  }
+  const found = await call('store');
+  if (found) store = found;
+  if (store.length) renderStore();
+  else $('store-status').textContent = t('No se pudo cargar la lista.');
+}
+
+function renderStore() {
+  const words = plain($('store-search').value).split(/\s+/).filter(Boolean);
+  const found = store.filter((p) => words.every((word) => plain(`${p.name} ${p.owner} ${p.about}`).includes(word)));
+  $('store-status').textContent = !found.length ? t('Ningún plugin coincide.')
+    : found.length > STORE_ROWS ? t('{0} plugins. Se muestran los {1} más votados.', found.length, STORE_ROWS)
+      : t(found.length === 1 ? '{0} plugin' : '{0} plugins', found.length);
+  $('store-list').replaceChildren(...found.slice(0, STORE_ROWS).map((p) => {
+    const install = el('button', { textContent: p.installed ? t('Actualizar') : t('Instalar'), ariaLabel: `${p.installed ? t('Actualizar') : t('Instalar')} ${p.name}` });
+    install.onclick = async () => {
+      install.disabled = true;
+      install.textContent = t('Descargando…');
+      const done = await call('installFrom', p.repo);
+      if (done) p.installed = true;
+      install.disabled = false;
+      install.textContent = p.installed ? t('Actualizar') : t('Instalar');
+      if (done) notify(t('{0} instalado.', p.name));
+    };
+    const about = [p.owner, `★ ${p.stars}`, new Date(p.updated).toLocaleDateString(document.documentElement.lang, { month: 'short', year: 'numeric' })];
+    if (p.installed) about.push(t('Instalado'));
+    return el('article', {},
+      el('div', {}, el('strong', { textContent: p.name }), el('small', { textContent: about.join(' · ') }), el('p', { textContent: p.about })),
+      el('button', { className: 'icon', title: t('Ver en GitHub'), ariaLabel: t('Ver {0} en GitHub', p.name), onclick: () => call('openRepo', p.repo) }, icon('globe')),
+      install);
+  }));
+  $('store-list').scrollTop = 0;
 }
 
 function countCategories() {
@@ -1061,6 +1108,8 @@ $('open-categories').onclick = () => {
   $('categories').showModal();
 };
 $('category-search').oninput = filterCategories;
+$('open-store').onclick = openStore;
+$('store-search').oninput = renderStore;
 for (const button of $('category-filters').children) {
   button.onclick = () => {
     categoryFilter = button.dataset.filter;
@@ -1176,19 +1225,45 @@ deck.on('maximized', (maximized) => {
   $('maximize').title = $('maximize').ariaLabel = maximized ? t('Restaurar') : t('Maximizar');
 });
 
+// ---------- Actualizaciones ----------
+
+function renderUpdate({ phase, version, percent }) {
+  const pending = phase === 'available';
+  $('update-status').textContent = {
+    source: t('Esta copia se ejecuta desde el código, así que no se actualiza sola.'),
+    checking: t('Buscando…'),
+    latest: t('Tienes la última versión.'),
+    available: t('Versión {0} disponible. La app se cerrará y se volverá a abrir.', version),
+    downloading: t('Descargando la versión {0}: {1} %', version, percent),
+    installing: t('Instalando la versión {0}…', version),
+    error: t('No se pudo actualizar. Comprueba tu conexión y prueba otra vez.'),
+  }[phase] || '';
+  $('update').hidden = phase === 'source';
+  $('update').disabled = ['checking', 'downloading', 'installing'].includes(phase);
+  $('update').className = pending ? 'primary' : '';
+  $('update').textContent = pending ? t('Actualizar a la {0}', version) : t('Buscar actualizaciones');
+  $('update').onclick = () => call(pending ? 'installUpdate' : 'checkUpdate');
+  $('open-settings').classList.toggle('pending', pending);
+  $('open-settings').ariaLabel = $('open-settings').title = pending ? t('Ajustes: hay una versión nueva') : t('Ajustes');
+}
+
 // ---------- Móvil ----------
 
 function renderRemote() {
-  const { on, url, qr } = state.remote;
+  const { on, url, qr, offline, visited } = state.remote;
   $('remote-on').checked = on;
   $('remote-link').hidden = !on;
   if (!on) return;
   $('remote-qr').src = qr;
   $('remote-url').value = url;
   const phones = state.devices.filter((name) => name === t('Móvil')).length;
-  $('remote-status').textContent = phones ? `${phones} ${phones === 1 ? t('móvil conectado') : t('móviles conectados')}` : t('Esperando al móvil…');
+  $('remote-status').textContent = phones ? `${phones} ${phones === 1 ? t('móvil conectado') : t('móviles conectados')}` : offline ? t('Este PC no está conectado a ninguna red.')
+    : visited ? t('Un móvil ha abierto la página, pero no ha entrado. Escanea otra vez el código.') : t('Esperando al móvil…');
 }
-$('open-remote').onclick = () => $('remote').showModal();
+$('open-remote').onclick = () => {
+  $('remote').showModal();
+  call('locateRemote');
+};
 $('remote-on').onchange = () => call('remote', $('remote-on').checked);
 $('remote-new').onclick = () => call('newLink');
 $('remote-url').onfocus = () => $('remote-url').select();

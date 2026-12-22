@@ -5,6 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
   <meta name="theme-color" content="#141518">
   <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="StreamDeck">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="apple-touch-icon" href="icon.png">
   <title>StreamDeck Universal</title>
   <link rel="icon" href="icon.png">
   <link rel="manifest" href="app.webmanifest">
@@ -43,25 +47,29 @@
     const $ = (id) => document.getElementById(id);
     const token = location.hash.slice(1) || localStorage.token || '';
     if (token) localStorage.token = token; // para abrirla desde el icono de la pantalla de inicio
+    // En iPhone la app de la pantalla de inicio no comparte datos con Safari. Sin manifiesto guarda el enlace entero, con su clave.
+    if ('standalone' in navigator) document.querySelector('[rel=manifest]').remove();
     const keys = new Map(); // "col,fila" -> { box, image }
-    let socket, state, grid = '', wait = 500;
+    let socket, state, retry, away = 0, grid = '', wait = 500;
 
     const say = (text) => { $('message').textContent = text; $('message').hidden = !text; };
     const send = (message) => { if (socket?.readyState === 1) socket.send(JSON.stringify(message)); };
 
     function connect() {
       if (!token) return say('{{Abre esta página con el código QR de la app del PC.}}');
-      socket = new WebSocket(`ws://${location.host}/ws`);
+      clearTimeout(retry);
+      const mine = socket = new WebSocket(`ws://${location.host}/ws`);
       socket.binaryType = 'arraybuffer';
       socket.onopen = () => { wait = 500; send({ token }); };
       socket.onmessage = ({ data }) => (typeof data === 'string' ? update(JSON.parse(data)) : show(data));
       socket.onclose = ({ code }) => {
+        if (mine !== socket) return; // ya hay otra conexión
         if (code === 4001) {
           delete localStorage.token;
           return say('{{Este enlace ya no vale. Escanea otra vez el código QR de la app del PC.}}');
         }
         say('{{Sin conexión con el PC. Reintentando…}}');
-        setTimeout(connect, wait);
+        retry = setTimeout(connect, wait);
         wait = Math.min(wait * 2, 5000);
       };
     }
@@ -154,7 +162,16 @@
     $('page').onchange = () => send({ profile: state.profile, page: $('page').value });
     $('full').onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen());
     addEventListener('resize', resize);
-    addEventListener('visibilitychange', () => { if (!document.hidden && socket?.readyState === 3) wait = 500; });
+    // Al bloquear el móvil la conexión puede morir sin avisar: tras un rato fuera se abre otra.
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) { away = Date.now(); return; }
+      if (!token || socket?.readyState === 1 && Date.now() - away < 5000) return;
+      wait = 500;
+      const old = socket;
+      connect();
+      old?.close();
+    });
+    if (!document.documentElement.requestFullscreen) $('full').hidden = true; // iPhone
     connect();
   </script>
 </body>

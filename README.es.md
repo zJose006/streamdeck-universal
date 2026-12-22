@@ -28,6 +28,7 @@ Los paneles «chinos» tipo stream deck suelen ser buen hardware con un programa
 - **Perfiles ya hechos** para 30 programas, además de OBS y Soundpad.
 - **Uso desde el móvil:** convierte tu teléfono en otro panel, en la misma red.
 - **Plugins de Stream Deck** (`.streamDeckPlugin`) que traigan un `.exe` o JavaScript de Node. Los que son una página HTML no funcionan.
+- **Buscador de plugins:** busca e instala los plugins de Stream Deck que sus autores publican en GitHub. No todos funcionan aquí y nadie los ha revisado.
 - **Iconos** que se animan al pulsar, y tus propias imágenes o GIF.
 
 ## Para qué se puede usar
@@ -87,6 +88,8 @@ Las ruedas giratorias no se usan. En algunos modelos, como el MSD-ONE probado, e
 
 La X esconde la ventana y la app sigue junto al reloj. Para cerrarla, usa **Salir del todo**.
 
+**Actualizar:** desde la 0.3.0, la app se actualiza en **Ajustes > Buscar actualizaciones**. Si tienes una anterior, descarga el instalador una última vez.
+
 ### Desde el código
 
 Necesitas [Node.js](https://nodejs.org) 22 o posterior.
@@ -110,11 +113,13 @@ La tecla **Emitir**, y detener una grabación, piden un segundo toque antes de 2
 
 **Móvil**
 1. Pulsa el icono del teléfono, arriba, y activa la conexión.
-2. Escanea el código QR con el móvil en la misma red.
+2. Escanea el código QR con el móvil en la misma red. Usa Safari en iPhone y Chrome en Android.
 
 ## Privacidad y seguridad
 
 - La app no tiene cuentas, ni telemetría, ni servidor propio. Los plugins que instales pueden conectarse a internet por su cuenta.
+- El buscador de plugins solo se conecta a GitHub al abrirlo o al instalar un plugin desde él.
+- La app instalada pregunta a GitHub una vez al día si hay una versión nueva. Solo la descarga si pulsas **Actualizar**.
 - Los perfiles y ajustes se guardan en `%APPDATA%\StreamDeck Universal`.
 - La contraseña de OBS se guarda cifrada por Windows. El texto de **Escribir texto** no: no lo uses para contraseñas.
 - La conexión con el móvil está apagada de serie. Va protegida por la clave del enlace, pero **sin cifrar**: úsala solo en redes de confianza y no compartas el enlace.

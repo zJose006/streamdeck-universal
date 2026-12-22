@@ -27,6 +27,13 @@ const readManifest = (dir) => {
   return m;
 };
 
+// Motivo por el que un plugin no puede funcionar aquí, o undefined.
+const codeOf = (manifest) => manifest.CodePathWin || manifest.CodePath || '';
+function unsupported(manifest) {
+  if (manifest.OS?.length && !manifest.OS.some((os) => os.Platform === 'windows')) return t('Este plugin no es para Windows.');
+  if (!/\.([cm]?js|exe)$/i.test(codeOf(manifest))) return t('Tipo de plugin no compatible: {0}', codeOf(manifest));
+}
+
 class Plugins extends EventEmitter {
   constructor(dir, language) {
     super();
@@ -60,7 +67,7 @@ class Plugins extends EventEmitter {
   }
 
   launch(plugin) {
-    const code = plugin.manifest.CodePathWin || plugin.manifest.CodePath || '';
+    const code = codeOf(plugin.manifest);
     const file = path.resolve(plugin.dir, code);
     const isNode = /\.[cm]?js$/i.test(code);
     if (!file.startsWith(plugin.dir + path.sep) || !(isNode || /\.exe$/i.test(code))) {
@@ -211,4 +218,4 @@ class Plugins extends EventEmitter {
   }
 }
 
-module.exports = { Plugins, DEVICE, extract };
+module.exports = { Plugins, DEVICE, extract, unsupported };

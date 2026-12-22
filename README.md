@@ -28,6 +28,7 @@ Budget "Chinese" stream deck-style panels are often good hardware with abandoned
 - **Ready-made profiles** for 30 programs, plus OBS and Soundpad.
 - **Use it from your phone:** turn your phone into another panel on the same network.
 - **Stream Deck plugins** (`.streamDeckPlugin`) that ship an `.exe` or Node JavaScript. Plugins that are an HTML page do not work.
+- **Plugin finder:** search and install the Stream Deck plugins that their authors publish on GitHub. Not all of them work here, and nobody has reviewed them.
 - **Icons** that animate when pressed, plus your own images or GIFs.
 
 ## What you can use it for
@@ -89,6 +90,8 @@ Rotary knobs are not used. On some models, such as the tested MSD-ONE, the panel
 
 The X hides the window and the app keeps running next to the clock. To close it, use **Quit**.
 
+**Updating:** from 0.3.0 on, the app updates itself from **Settings > Check for updates**. If you have an older version, download the installer once more.
+
 ### From source
 
 You need [Node.js](https://nodejs.org) 22 or later.
@@ -112,11 +115,13 @@ The **Go live** key, and stopping a recording, ask for a second press within 2 s
 
 **Phone**
 1. Click the phone icon at the top and turn the connection on.
-2. Scan the QR code with a phone on the same network.
+2. Scan the QR code with a phone on the same network. Use Safari on iPhone and Chrome on Android.
 
 ## Privacy and security
 
 - The app has no accounts, no telemetry and no server of its own. Plugins you install may connect to the internet by themselves.
+- The plugin finder contacts GitHub only when you open it or install a plugin from it.
+- The installed app asks GitHub once a day whether there is a new version. It only downloads it if you click **Update**.
 - Profiles and settings are stored in `%APPDATA%\StreamDeck Universal`.
 - The OBS password is stored encrypted by Windows. Text in **Type text** is not: do not use it for passwords.
 - The phone connection is off by default. It is protected by the key in the link, but **not encrypted**: use it only on networks you trust and do not share the link.

@@ -272,7 +272,9 @@ dialog .row { margin-top: 14px; }
 #remote-qr { justify-self: center; border-radius: 10px; background: #fff; }
 #remote-status { text-align: center; color: var(--ok); }
 #remote p, #remote ol { margin: 0; }
-#remote ol { padding-left: 20px; line-height: 1.6; }
+#remote summary { cursor: pointer; }
+#remote ul { margin: 8px 0 0; }
+#remote :is(ol, ul) { padding-left: 20px; line-height: 1.6; }
 #icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(42px, 1fr)); gap: 6px; max-height: 46vh; overflow-y: auto; padding: 3px; }
 #icons button { aspect-ratio: 1; padding: 0; background: #17191d; }
 #icons button[aria-pressed="true"] { border-color: var(--accent); }
@@ -388,7 +390,7 @@ dialog .row { margin-top: 14px; }
 .obs .password { color: var(--accent); }
 .obs button { margin-top: 10px; }
 
-#open-categories { margin-bottom: 8px; }
+#open-categories, #open-store { margin-bottom: 8px; }
 
 #categories { width: min(520px, calc(100vw - 24px)); }
 #category-search { width: 100%; }
@@ -407,3 +409,19 @@ dialog .row { margin-top: 14px; }
 
 #profile-dialog > label { margin-top: 12px; }
 #profile-dialog .grid > :last-child { grid-column: 1 / -1; }
+
+#store { width: min(620px, calc(100vw - 24px)); }
+#store-search { width: 100%; }
+#store > p { margin: 10px 0; color: var(--muted); line-height: 1.5; }
+#store-list { height: min(420px, 42vh); overflow-y: auto; }
+#store-list article { display: flex; align-items: center; gap: 8px; padding: 10px; border-bottom: 1px solid var(--line); }
+#store-list article > div { flex: 1; min-width: 0; margin-right: 4px; overflow-wrap: anywhere; }
+#store-list article > button { flex: none; }
+#store-list small { display: block; color: var(--muted); }
+#store-list article p { margin: 4px 0 0; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+#update { width: 100%; margin: 8px 0; }
+#update-status { color: var(--muted); }
+#update-status:not(:empty) { margin-top: 8px; }
+#open-settings { position: relative; }
+#open-settings.pending::after { content: ""; position: absolute; top: 5px; right: 5px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }

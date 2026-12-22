@@ -32,6 +32,7 @@
     <div id="actions"></div>
     <p id="no-results" hidden>Ninguna acción coincide.</p>
     <button id="open-categories"><i data-icon="sliders-horizontal"></i>Categorías…</button>
+    <button id="open-store"><i data-icon="search"></i>Buscar plugins…</button>
     <button id="install"><i data-icon="puzzle"></i>Instalar plugin…</button>
   </aside>
   <div id="scrim"></div>
@@ -105,10 +106,20 @@
     </label>
     <h3>Acerca de</h3>
     <p>StreamDeck Universal <strong id="version"></strong><br><small>Licencia MIT</small></p>
+    <p id="update-status" role="status"></p>
+    <button id="update"></button>
     <div class="grid">
       <button data-link="releases"><i data-icon="download"></i>Ver versiones</button>
       <button data-link="issues"><i data-icon="message-circle"></i>Enviar comentarios</button>
     </div>
+    <form method="dialog"><button>Cerrar</button></form>
+  </dialog>
+  <dialog id="store" aria-labelledby="store-title">
+    <h2 id="store-title">Buscar plugins</h2>
+    <input id="store-search" type="search" placeholder="Buscar por nombre, autor o descripción" aria-label="Buscar por nombre, autor o descripción">
+    <p id="store-status" role="status"></p>
+    <div id="store-list"></div>
+    <p>Plugins de Stream Deck que sus autores publican en GitHub. Son programas de terceros que nadie ha revisado, y algunos pueden no funcionar aquí.</p>
     <form method="dialog"><button>Cerrar</button></form>
   </dialog>
   <dialog id="categories" aria-labelledby="categories-title">
@@ -165,10 +176,20 @@
       <p id="remote-status" role="status"></p>
       <ol>
         <li>Conecta el móvil a la misma red que este PC.</li>
-        <li>Escanea el código con la cámara y ábrelo en Chrome.</li>
-        <li>En el menú de Chrome, elige «Añadir a pantalla de inicio».</li>
+        <li>Escanea el código con la cámara: en iPhone ábrelo en Safari y en Android, en Chrome.</li>
+        <li>Para tenerla como app, en iPhone pulsa Compartir y «Añadir a pantalla de inicio». En Android está en el menú de Chrome.</li>
       </ol>
       <label>Enlace<input id="remote-url" type="text" readonly></label>
+      <details>
+        <summary>¿El móvil no carga la página?</summary>
+        <ul>
+          <li>Usa la wifi principal, no la de invitados: suele impedir que los aparatos se vean entre sí.</li>
+          <li>Apaga la VPN del móvil y la del PC.</li>
+          <li>En iPhone, si usas Chrome, permite el acceso en Ajustes, Privacidad y seguridad, Red local.</li>
+          <li>Si Windows pregunta por el cortafuegos, permite el acceso.</li>
+          <li>Si tu router tiene «aislamiento de clientes» o «AP isolation», desactívalo.</li>
+        </ul>
+      </details>
       <p>Quien tenga este enlace puede pulsar tus teclas desde tu red. No lo compartas.</p>
       <button id="remote-new" title="Los móviles que usaban el anterior dejan de entrar"><i data-icon="refresh-cw"></i>Crear un enlace nuevo</button>
     </div>

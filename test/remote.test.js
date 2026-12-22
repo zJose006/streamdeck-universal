@@ -11,6 +11,10 @@ test('el móvil entra solo con la clave, recibe imágenes y suelta las teclas al
   assert.ok(remote.url.endsWith(`#${token}`));
   const base = `127.0.0.1:${remote.server.address().port}`;
   const phones = [];
+  let visits = 0;
+  remote.on('visit', () => visits++);
+  await remote.locate();
+  assert.ok(remote.url.endsWith(`#${token}`));
   const events = [];
   remote.on('phone', (phone) => {
     phones.push(phone);
@@ -20,6 +24,8 @@ test('el móvil entra solo con la clave, recibe imágenes y suelta las teclas al
 
   assert.equal((await fetch(`http://${base}/`)).status, 200);
   for (const path of ['/../main.js', '/config.json', '/constructor']) assert.equal((await fetch(`http://${base}${path}`)).status, 404);
+
+  assert.equal(visits, 1);
 
   const stranger = new WebSocket(`ws://${base}/ws`);
   await once(stranger, 'open');

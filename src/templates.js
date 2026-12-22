@@ -95,7 +95,9 @@ const TEMPLATES = {
   },
   browser: {
     name: 'Navegador', apps: ['brave.exe', 'chrome.exe', 'msedge.exe', 'firefox.exe', 'opera.exe', 'vivaldi.exe'], icon: 'globe', tint: '#ffb454',
-    find: () => [path.join(ProgramFiles, 'BraveSoftware/Brave-Browser/Application/brave.exe'), path.join(ProgramFiles, 'Google/Chrome/Application/chrome.exe'),
+    note: 'Compatible con Chrome, Edge, Brave, Firefox, Opera y Vivaldi',
+    // El primero que exista da el icono.
+    find: () => [...[ProgramFiles, PF86, LOCALAPPDATA].map((dir) => path.join(dir, 'Google/Chrome/Application/chrome.exe')), path.join(ProgramFiles, 'BraveSoftware/Brave-Browser/Application/brave.exe'),
       path.join(ProgramFiles, 'Mozilla Firefox/firefox.exe'), path.join(PF86, 'Microsoft/Edge/Application/msedge.exe')],
     keys: [
       ['Atrás', 'arrow-left', 'Atrás'],
