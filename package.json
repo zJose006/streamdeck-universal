@@ -44,5 +44,6 @@
       "allowToChangeInstallationDirectory": true,
       "artifactName": "StreamDeck-Universal-Setup-${version}.${ext}"
     }
-  }
+  },
+  "license": "MIT"
 }

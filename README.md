@@ -126,4 +126,4 @@ La tecla de emitir empieza o corta el directo con un solo toque.
 
 ## Licencia
 
-Todavía no se ha elegido una licencia. Puedes ver el código y usar la app para probarla; para redistribuirla o reutilizar el código, pregunta antes en un aviso.
+[MIT](LICENSE): puedes usar, modificar y repartir el código si conservas el aviso de copyright. Las bibliotecas, los iconos y los plugins de terceros tienen sus propias licencias. StarDeck y otros plugins no van incluidos.
