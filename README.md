@@ -120,7 +120,7 @@ Do not turn off your antivirus or add an exception just because this page says s
 
 If the fingerprint does not match, delete the file. If you still have doubts, do not install it: you can review the code and start the app from it, as explained below.
 
-Microsoft Defender found no threats in the 0.3.1 installer when it was scanned on 22 December 2026. That is one antivirus on one day, not a guarantee.
+Microsoft Defender found no threats in the 0.3.2 installer when it was scanned on 22 December 2026. That is one antivirus on one day, not a guarantee.
 
 ### From source
 

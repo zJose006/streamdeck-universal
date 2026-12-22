@@ -934,11 +934,19 @@ const PICKS = {
   obsProfiles: { choose: t('Elegir perfil…'), change: t('Cambiar perfil…'), reading: t('Leyendo OBS…'), prompt: t('Elige un perfil'), empty: t('OBS no tiene perfiles') },
   obsCollections: { choose: t('Elegir colección…'), change: t('Cambiar colección…'), reading: t('Leyendo OBS…'), prompt: t('Elige una colección'), empty: t('OBS no tiene colecciones') },
 };
+let obsRead; // listas de OBS que ya están en los desplegables
 function renderObs() {
   const { status } = state.obs;
   for (const node of document.querySelectorAll('.obs-status')) { // una multiacción puede tener varios
-    node.textContent = { connected: t('OBS conectado'), password: state.obs.saved ? t('OBS: contraseña incorrecta') : t('OBS pide su contraseña'), closed: t('OBS sin conectar') }[status];
+    node.textContent = { connected: t('OBS conectado'), password: state.obs.saved ? t('OBS: contraseña incorrecta') : t('OBS pide su contraseña'), closed: state.obs.saved ? t('OBS sin conectar · contraseña guardada') : t('OBS sin conectar') }[status];
+    const box = node.closest('details');
+    if (!node.classList.contains(status)) box.open = status !== 'connected' && !(status === 'closed' && state.obs.saved);
     node.className = `obs-status ${status}`;
+    box.querySelector('input').placeholder = state.obs.saved ? t('•••••••• guardada') : '';
+  }
+  if (status === 'connected' && state.obs.lists !== obsRead) {
+    obsRead = state.obs.lists;
+    for (const button of document.querySelectorAll('[data-obs-list]')) button.onclick({ quiet: true });
   }
 }
 
@@ -975,13 +983,16 @@ const FIELDS = {
     const { change, choose, reading, prompt, empty } = PICKS[field.from];
     const input = el('select', { disabled: true }, el('option', { textContent: chosen?.title || t('Ninguno') }));
     const load = el('button', {}, icon('list-music'), chosen ? change : choose);
-    load.onclick = async () => {
+    const fromObs = field.from !== 'sounds';
+    load.onclick = async ({ quiet }) => {
       load.disabled = true;
       load.lastChild.textContent = reading;
       const items = await call(field.from);
       load.disabled = false;
       load.lastChild.textContent = items ? t('Volver a leer') : t('Reintentar');
       if (!items) return;
+      const own = settings[field.key];
+      if (own && !items.some((s) => s.url === own.url)) items.push({ ...own, label: t('{0} (no está ahora)', own.title) });
       input.replaceChildren(...choices([['', items.length ? prompt : empty], ...items.map((s) => [s.url, s.label ?? s.title])]));
       input.value = settings[field.key]?.url ?? '';
       if (input.selectedIndex < 0) input.selectedIndex = 0;
@@ -991,13 +1002,18 @@ const FIELDS = {
         settings[field.key] = url && { url, title };
         changed();
       };
-      input.focus();
+      if (!quiet) input.focus();
     };
+    // Las de OBS se leen solas en cuanto hay conexión, y otra vez si cambian allí.
+    if (fromObs) {
+      load.dataset.obsList = '';
+      if (state.obs.status === 'connected') load.onclick({ quiet: true });
+    }
     return [el('label', {}, field.label, input), load];
   },
   // La conexión es la misma para todas las teclas de OBS.
   obs() {
-    const input = el('input', { type: 'password', autocomplete: 'off', placeholder: state.obs.saved ? t('Guardada') : '' });
+    const input = el('input', { type: 'password', autocomplete: 'off' });
     const save = el('button', {}, icon('link'), t('Conectar'));
     const connect = async () => {
       save.disabled = true;
@@ -1008,11 +1024,12 @@ const FIELDS = {
     };
     save.onclick = connect;
     input.onkeydown = (event) => { if (event.key === 'Enter') connect(); };
-    const box = el('details', { className: 'obs', open: state.obs.status !== 'connected' },
+    const box = el('details', { className: 'obs' },
       el('summary', {}, el('span', { className: 'obs-status' })),
       el('p', { textContent: t('En OBS: Herramientas > Ajustes del servidor WebSocket. Marca «Habilitar servidor WebSocket», deja el puerto 4455 y copia la contraseña de «Mostrar información de conexión».') }),
       el('label', {}, t('Contraseña de OBS'), input), save);
     queueMicrotask(renderObs);
+    if (state.obs.status !== 'connected') call('obsConnect');
     return [box];
   },
   zone(field, settings, changed) {

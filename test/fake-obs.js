@@ -6,10 +6,11 @@ const sha = (text) => createHash('sha256').update(text).digest('base64');
 module.exports = (password, port = 0) => {
   const obs = {
     calls: [], logins: 0, record: false, paused: false, stream: false, camera: false, replay: null, scene: 's1', muted: { mic: false, pc: false }, db: { mic: -10, pc: -59 },
+    scenes: [{ sceneUuid: 's2', sceneName: 'Pausa' }, { sceneUuid: 's1', sceneName: 'Juego' }],
     studio: false, preview: null, shown: true, filter: false, profile: 'Directo', collection: 'Principal', shots: [], chapters: true, // chapters: false, si no graba en MP4 híbrido
   };
   const answers = {
-    GetSceneList: () => ({ currentProgramSceneUuid: obs.scene, scenes: [{ sceneUuid: 's2', sceneName: 'Pausa' }, { sceneUuid: 's1', sceneName: 'Juego' }] }),
+    GetSceneList: () => ({ currentProgramSceneUuid: obs.scene, scenes: obs.scenes }),
     GetRecordStatus: () => ({ outputActive: obs.record, outputPaused: obs.paused, outputDuration: 65000 }),
     GetStreamStatus: () => ({ outputActive: obs.stream, outputDuration: 3725000, outputSkippedFrames: 7 }),
     GetStats: () => ({ cpuUsage: 3.4, activeFps: 59.94 }),

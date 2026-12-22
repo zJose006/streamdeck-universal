@@ -422,8 +422,8 @@ dialog .row { margin-top: 14px; }
 
 /* ---------- Ventanas de categorías y plugins ---------- */
 
-.browser { width: min(1080px, calc(100vw - 24px)); height: min(780px, calc(100vh - 24px)); max-height: none; }
-.browser[open] { display: flex; flex-direction: column; }
+.browser { flex-direction: column; width: min(1080px, calc(100vw - 24px)); height: min(780px, calc(100vh - 24px)); max-height: none; }
+.browser[open] { display: flex; }
 .browser > * { flex: none; }
 .browser > header { justify-content: space-between; margin-bottom: 12px; }
 .browser h2 { margin: 0; }

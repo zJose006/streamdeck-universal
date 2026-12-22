@@ -118,7 +118,7 @@ No apagues el antivirus ni añadas una excepción solo porque lo diga esta pági
 
 Si la huella no coincide, borra el archivo. Si sigues con dudas, no lo instales: puedes revisar el código y arrancar la app desde él, como se explica abajo.
 
-Microsoft Defender no encontró amenazas en el instalador de la 0.3.1 al analizarlo el 22 de diciembre de 2026. Es un solo antivirus en un día concreto, no una garantía.
+Microsoft Defender no encontró amenazas en el instalador de la 0.3.2 al analizarlo el 22 de diciembre de 2026. Es un solo antivirus en un día concreto, no una garantía.
 
 ### Desde el código
 

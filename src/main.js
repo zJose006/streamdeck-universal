@@ -379,7 +379,7 @@ function pushState() {
     devices: device.names.map((name) => t(name)),
     remote: remoteState,
     update: updater.state,
-    obs: { status: obs.state.status, saved: !!config.obs?.password },
+    obs: { status: obs.state.status, saved: !!config.obs?.password, lists: obsVersion },
     actions: groups,
     profiles: config.profiles.map((p) => ({ id: p.id, name: p.name, app: p.app, preset: isPreset(p), pages: p.pages.map(({ id, name }) => ({ id, name })) })),
     current: { profile: profile().id, page: page().id },
@@ -613,10 +613,18 @@ const redrawApps = (changed) => {
 apps.onChange = redrawApps;
 
 let obsStatus = 'closed';
+let obsLists; // las últimas leídas
+let obsVersion = 0; // sube cuando cambian
 obs.onChange = () => {
+  // Escenas o fuentes nuevas: la ventana vuelve a leer las listas que tenga abiertas.
+  const { scenes, inputs, profiles, collections } = obs.state;
+  const lists = JSON.stringify([scenes, inputs.map(({ url, title }) => [url, title]), profiles, collections]);
+  const changed = lists !== obsLists;
+  if (changed) obsVersion++;
+  obsLists = lists;
   if (quitting) return;
   redrawApps(['obs']);
-  if (obs.state.status !== obsStatus) pushState();
+  if (changed || obs.state.status !== obsStatus) pushState();
   obsStatus = obs.state.status;
 };
 
@@ -812,6 +820,8 @@ const api = {
     return setRemote(true);
   },
   sounds: () => soundpad.sounds(),
+  // Al abrir los ajustes de una tecla: sin aviso si OBS está cerrado, que ya lo dice el panel.
+  obsConnect: () => obs.connect().then(() => true, () => false),
   async scenes() { await obs.connect(); return obs.state.scenes; },
   async inputs() { await obs.connect(); return obs.state.inputs; },
   ...obs.lists,
