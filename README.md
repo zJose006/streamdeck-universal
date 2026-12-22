@@ -82,7 +82,7 @@ Rotary knobs are not used. On some models, such as the tested MSD-ONE, the panel
 ## Installation
 
 1. Download `StreamDeck-Universal-Setup-….exe` from [the latest version](https://github.com/zJose006/streamdeck-universal/releases/latest).
-2. Open it and follow the steps. Windows may show "Windows protected your PC" because the installer **is not signed**: certificates cost money. If you trust this page, click **More info > Run anyway**. If not, you can review the code and start the app from it, as explained below.
+2. Open it and follow the steps. Windows may show "Windows protected your PC" because the installer is not signed: see [Why does Windows warn me?](#why-does-windows-warn-me). If you trust this page, click **More info > Run anyway**.
 3. Connect the panel and open **StreamDeck Universal**.
 4. Click an empty key and choose an action.
 
@@ -91,6 +91,36 @@ Rotary knobs are not used. On some models, such as the tested MSD-ONE, the panel
 The X hides the window and the app keeps running next to the clock. To close it, use **Quit**.
 
 **Updating:** from 0.3.0 on, the app updates itself from **Settings > Check for updates**. If you have an older version, download the installer once more.
+
+### Why does Windows warn me?
+
+**The blue "Windows protected your PC" window** is SmartScreen. It does not mean that a virus was found. It appears because:
+
+- **The installer has no digital signature.** Windows shows "Unknown publisher". Signing certificates usually cost money every year, and this is a free project.
+- **Few people have downloaded it.** SmartScreen relies on reputation, and each new version starts again from zero.
+
+**If your antivirus names a specific threat**, that is a different warning. It may be a false positive, because the app does things that malware also does:
+
+- It sends keystrokes and mouse clicks: that is how shortcuts work.
+- It closes other programs: the Mars Gaming software, and the ones you choose in **Close app**.
+- It runs a PowerShell script, [`apps.ps1`](src/apps.ps1), to read and control Spotify and Discord.
+- It can start with Windows, only if you turn that on.
+
+Do not turn off your antivirus or add an exception just because this page says so. First:
+
+1. Make sure you downloaded it from [this repository's releases](https://github.com/zJose006/streamdeck-universal/releases).
+2. Compare the file's fingerprint with the SHA-256 at the end of the release notes. In PowerShell, from the download folder:
+
+   ```powershell
+   Get-FileHash .\StreamDeck-Universal-Setup-*.exe
+   ```
+
+3. If you want a second opinion, upload the file to [VirusTotal](https://www.virustotal.com).
+4. [Open an issue](https://github.com/zJose006/streamdeck-universal/issues/new/choose) with the name of the threat and your antivirus.
+
+If the fingerprint does not match, delete the file. If you still have doubts, do not install it: you can review the code and start the app from it, as explained below.
+
+Microsoft Defender found no threats in the 0.3.1 installer when it was scanned on 22 December 2026. That is one antivirus on one day, not a guarantee.
 
 ### From source
 

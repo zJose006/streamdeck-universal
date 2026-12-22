@@ -80,7 +80,7 @@ Las ruedas giratorias no se usan. En algunos modelos, como el MSD-ONE probado, e
 ## Instalación
 
 1. Descarga `StreamDeck-Universal-Setup-….exe` desde [la última versión](https://github.com/zJose006/streamdeck-universal/releases/latest).
-2. Ábrelo y sigue los pasos. Windows puede mostrar «Windows protegió su PC», porque el instalador **no está firmado**: los certificados son de pago. Si te fías de esta página, pulsa **Más información > Ejecutar de todas formas**. Si no, puedes revisar el código y arrancarla desde él, como se explica abajo.
+2. Ábrelo y sigue los pasos. Windows puede mostrar «Windows protegió su PC», porque el instalador no está firmado: mira [¿Por qué me avisa Windows?](#por-qué-me-avisa-windows). Si te fías de esta página, pulsa **Más información > Ejecutar de todas formas**.
 3. Conecta el panel y abre **StreamDeck Universal**.
 4. Haz clic en una tecla vacía y elige una acción.
 
@@ -89,6 +89,36 @@ Las ruedas giratorias no se usan. En algunos modelos, como el MSD-ONE probado, e
 La X esconde la ventana y la app sigue junto al reloj. Para cerrarla, usa **Salir del todo**.
 
 **Actualizar:** desde la 0.3.0, la app se actualiza en **Ajustes > Buscar actualizaciones**. Si tienes una anterior, descarga el instalador una última vez.
+
+### ¿Por qué me avisa Windows?
+
+**La ventana azul «Windows protegió su PC»** es SmartScreen. No significa que haya encontrado un virus. Sale por dos motivos:
+
+- **El instalador no tiene firma digital.** Windows muestra «Editor desconocido». Los certificados para firmar suelen pagarse cada año, y este es un proyecto gratuito.
+- **Lo ha descargado poca gente.** SmartScreen se guía por la reputación, y cada versión nueva empieza de cero.
+
+**Si tu antivirus da el nombre de una amenaza**, es otro aviso distinto. Puede ser un falso positivo, porque la app hace cosas que también hacen los programas dañinos:
+
+- Envía pulsaciones de teclado y clics de ratón: así funcionan los atajos.
+- Cierra otros programas: el de Mars Gaming y los que elijas en **Cerrar app**.
+- Ejecuta un script de PowerShell, [`apps.ps1`](src/apps.ps1), para leer y controlar Spotify y Discord.
+- Puede arrancar con Windows, solo si lo activas.
+
+No apagues el antivirus ni añadas una excepción solo porque lo diga esta página. Antes:
+
+1. Comprueba que lo descargaste de [las versiones de este repositorio](https://github.com/zJose006/streamdeck-universal/releases).
+2. Compara la huella del archivo con el SHA-256 que hay al final de las notas de la versión. En PowerShell, desde la carpeta de la descarga:
+
+   ```powershell
+   Get-FileHash .\StreamDeck-Universal-Setup-*.exe
+   ```
+
+3. Si quieres una segunda opinión, sube el archivo a [VirusTotal](https://www.virustotal.com).
+4. [Abre un aviso](https://github.com/zJose006/streamdeck-universal/issues/new/choose) con el nombre de la amenaza y tu antivirus.
+
+Si la huella no coincide, borra el archivo. Si sigues con dudas, no lo instales: puedes revisar el código y arrancar la app desde él, como se explica abajo.
+
+Microsoft Defender no encontró amenazas en el instalador de la 0.3.1 al analizarlo el 22 de diciembre de 2026. Es un solo antivirus en un día concreto, no una garantía.
 
 ### Desde el código
 
