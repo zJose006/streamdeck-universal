@@ -1,28 +1,28 @@
-name: Mi panel funciona o no funciona
-description: Ayuda a completar la lista de aparatos compatibles
+name: ¿Funciona mi panel? / Does my panel work?
+description: Ayuda a completar la lista de aparatos compatibles / Help complete the list of compatible devices
 body:
   - type: input
     id: panel
     attributes:
-      label: Marca y modelo del panel
+      label: Marca y modelo del panel / Panel brand and model
     validations:
       required: true
   - type: input
     id: usb
     attributes:
-      label: Identificador USB
-      description: Administrador de dispositivos > el panel > Propiedades > Detalles > Id. de hardware. Copia solo VID y PID.
+      label: Identificador USB / USB identifier
+      description: Administrador de dispositivos > el panel > Propiedades > Detalles > Id. de hardware. Copia solo VID y PID. / Device Manager > the panel > Properties > Details > Hardware Ids. Copy only VID and PID.
       placeholder: VID_0B00&PID_1000
   - type: checkboxes
     id: funciona
     attributes:
-      label: Qué funciona
+      label: Qué funciona / What works
       options:
-        - label: La app lo reconoce
-        - label: Las imágenes salen derechas y en su tecla
-        - label: Cada tecla hace lo suyo
-        - label: Mantener pulsado
+        - label: La app lo reconoce / The app recognises it
+        - label: Las imágenes salen derechas y en su tecla / Images are upright and on the right key
+        - label: Cada tecla hace lo suyo / Each key does its own action
+        - label: Mantener pulsado / Press and hold
   - type: textarea
     id: notas
     attributes:
-      label: Algo más que contar
+      label: Algo más que contar / Anything else

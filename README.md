@@ -1,5 +1,7 @@
 # StreamDeck Universal
 
+**Español** · [English](README.en.md)
+
 Aplicación gratuita para Windows que da una segunda vida a los paneles de teclas con pantalla de marcas como Mars Gaming, Ajazz o Mirabox.
 
 ![Ventana principal con un perfil de ejemplo](docs/capturas/principal.png)
@@ -115,7 +117,7 @@ La tecla de emitir empieza o corta el directo con un solo toque.
 
 ## Feedback
 
-[Abre un aviso](https://github.com/zJose006/streamdeck-universal/issues/new/choose) para contar un fallo, proponer una idea o decir si tu panel funciona. Lo más útil ahora mismo es saber **qué modelos funcionan**. No incluyas contraseñas ni el enlace del móvil en las capturas.
+[Abre un aviso](https://github.com/zJose006/streamdeck-universal/issues/new/choose) para contar un fallo, proponer una idea o decir si tu panel funciona. Puedes escribir en español o en inglés. Lo más útil ahora mismo es saber **qué modelos funcionan**. No incluyas contraseñas ni el enlace del móvil en las capturas.
 
 ## Créditos
 

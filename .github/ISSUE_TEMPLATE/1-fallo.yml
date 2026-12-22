@@ -1,25 +1,25 @@
-name: Algo no funciona
-description: Cuenta un fallo de la app
+name: Algo no funciona / Something is broken
+description: Cuenta un fallo de la app / Report a problem
 labels: [bug]
 body:
   - type: textarea
     id: que-pasa
     attributes:
-      label: Qué pasa
-      description: Qué hiciste, qué esperabas y qué ocurrió. No incluyas contraseñas ni el enlace del móvil.
+      label: Qué pasa / What happens
+      description: Qué hiciste, qué esperabas y qué ocurrió. No incluyas contraseñas ni el enlace del móvil. / What you did, what you expected and what happened. Do not include passwords or the phone link.
     validations:
       required: true
   - type: input
     id: panel
     attributes:
-      label: Marca y modelo del panel
-      placeholder: Mars Gaming MSD-ONE, o «solo móvil»
+      label: Marca y modelo del panel / Panel brand and model
+      placeholder: Mars Gaming MSD-ONE, o «solo móvil» / or "phone only"
     validations:
       required: true
   - type: input
     id: version
     attributes:
-      label: Versión de la app y de Windows
+      label: Versión de la app y de Windows / App and Windows version
       placeholder: 0.1.0, Windows 11
     validations:
       required: true
