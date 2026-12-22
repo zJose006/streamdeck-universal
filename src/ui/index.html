@@ -31,6 +31,7 @@
     <label id="search-box"><i data-icon="search"></i><input id="search" type="search" placeholder="Buscar una acción" aria-label="Buscar una acción"></label>
     <div id="actions"></div>
     <p id="no-results" hidden>Ninguna acción coincide.</p>
+    <button id="open-categories"><i data-icon="sliders-horizontal"></i>Categorías…</button>
     <button id="install"><i data-icon="puzzle"></i>Instalar plugin…</button>
   </aside>
   <div id="scrim"></div>
@@ -44,6 +45,7 @@
       <button id="undo" class="icon" title="Deshacer (Ctrl+Z)" aria-label="Deshacer"><i data-icon="undo-2"></i></button>
       <span id="status" role="status"></span>
       <button id="open-remote" class="icon" title="Usar en el móvil" aria-label="Usar en el móvil"><i data-icon="smartphone"></i></button>
+      <button id="open-settings" class="icon" title="Ajustes" aria-label="Ajustes"><i data-icon="settings"></i></button>
       <button id="quit" aria-label="Salir del todo" title="Salir del todo: la X solo esconde la ventana"><i data-icon="power"></i><span>Salir del todo</span></button>
     </header>
 
@@ -51,19 +53,6 @@
       <div id="deck" role="group" aria-label="Teclas"></div>
       <nav id="pages" aria-label="Páginas"></nav>
     </div>
-
-    <footer>
-      <label title="Brillo del aparato"><i data-icon="sun"></i><span class="sr">Brillo</span><input id="brightness" type="range" min="0" max="100" step="5"><output id="brightness-value"></output></label>
-      <label title="Apagar la pantalla del aparato si no se usa"><i data-icon="moon"></i><span>Apagar pantalla</span>
-        <select id="screen-off">
-          <option value="0">Nunca</option><option value="5">A los 5 min</option><option value="15">A los 15 min</option>
-          <option value="30">A los 30 min</option><option value="60">A la hora</option>
-        </select>
-      </label>
-      <label title="Usa el perfil ligado al programa que tengas delante"><input id="follow" class="switch" type="checkbox" role="switch">Perfil según el programa</label>
-      <label title="Los iconos se mueven al pulsar su tecla; los GIF, siempre"><input id="animate" class="switch" type="checkbox" role="switch">Iconos animados</label>
-      <label><input id="autostart" class="switch" type="checkbox" role="switch">Iniciar con Windows</label>
-    </footer>
   </main>
 
   <aside id="inspector" aria-label="Ajustes de la tecla">
@@ -97,6 +86,47 @@
   <div id="radial" popover role="menu" aria-label="Añadir acción"></div>
   <div id="toast" popover="manual" role="status"><span></span><button hidden>Deshacer</button></div>
 
+  <dialog id="app-settings" aria-labelledby="settings-title">
+    <h2 id="settings-title">Ajustes</h2>
+    <h3>Aparato</h3>
+    <label><span>Brillo</span><input id="brightness" type="range" min="0" max="100" step="5"><output id="brightness-value"></output></label>
+    <label><span>Apagar la pantalla si no se usa</span>
+      <select id="screen-off">
+        <option value="0">Nunca</option><option value="5">A los 5 min</option><option value="15">A los 15 min</option>
+        <option value="30">A los 30 min</option><option value="60">A la hora</option>
+      </select>
+    </label>
+    <label><span>Iconos animados<small>Los iconos se mueven al pulsar su tecla; los GIF, siempre</small></span><input id="animate" class="switch" type="checkbox" role="switch"></label>
+    <h3>General</h3>
+    <label><span>Perfil según el programa<small>Usa el perfil ligado al programa que tengas delante</small></span><input id="follow" class="switch" type="checkbox" role="switch"></label>
+    <label><span>Iniciar con Windows</span><input id="autostart" class="switch" type="checkbox" role="switch"></label>
+    <label><span>Idioma / Language</span>
+      <select id="language"><option value="es" lang="es">Español</option><option value="en" lang="en">English</option></select>
+    </label>
+    <h3>Acerca de</h3>
+    <p>StreamDeck Universal <strong id="version"></strong><br><small>Licencia MIT</small></p>
+    <div class="grid">
+      <button data-link="releases"><i data-icon="download"></i>Ver versiones</button>
+      <button data-link="issues"><i data-icon="message-circle"></i>Enviar comentarios</button>
+    </div>
+    <form method="dialog"><button>Cerrar</button></form>
+  </dialog>
+  <dialog id="categories" aria-labelledby="categories-title">
+    <h2 id="categories-title">Categorías</h2>
+    <input id="category-search" type="search" placeholder="Buscar una categoría o programa" aria-label="Buscar una categoría o programa">
+    <div id="category-filters" role="group" aria-label="Filtrar">
+      <button data-filter="all">Todas</button>
+      <button data-filter="on">Activadas</button>
+      <button data-filter="installed">Instaladas</button>
+      <button data-filter="program">Programas</button>
+      <button data-filter="app">De la app</button>
+      <button data-filter="plugin">Plugins</button>
+    </div>
+    <div id="category-list"></div>
+    <p id="no-categories" hidden>Ninguna categoría coincide.</p>
+    <p id="category-count" role="status"></p>
+    <form method="dialog"><button>Cerrar</button></form>
+  </dialog>
   <dialog id="gallery" aria-labelledby="gallery-title">
     <h2 id="gallery-title">Icono de la tecla</h2>
     <div id="icons"></div>
@@ -110,12 +140,14 @@
   </dialog>
   <dialog id="profile-dialog" aria-labelledby="profile-name">
     <h2 id="profile-name"></h2>
+    <label>Nombre<input id="profile-title" type="text" maxlength="60"></label>
     <label>Cambiar a este perfil al usar estos programas (separados por comas)
       <input id="profile-app" type="text" placeholder="Ninguno">
     </label>
     <select id="running" aria-label="Añadir un programa abierto"></select>
+    <label class="check"><input id="home" class="switch" type="checkbox" role="switch">Perfil por defecto: se usa en los programas que no tienen uno</label>
+    <label class="check"><input id="fixed" class="switch" type="checkbox" role="switch">Dejarlo fijo: no cambiar al abrir otros programas</label>
     <div class="grid">
-      <button id="rename-profile"><i data-icon="pencil"></i>Renombrar</button>
       <button id="add-profile"><i data-icon="plus"></i>Nuevo perfil</button>
       <button id="duplicate-profile"><i data-icon="copy"></i>Duplicar</button>
       <button id="remove-profile"><i data-icon="trash-2"></i>Borrar</button>
@@ -151,6 +183,7 @@
       </div>
     </form>
   </dialog>
+  <script src="i18n.js"></script>
   <script src="icons.js"></script>
   <script src="motion.js"></script>
   <script src="ui.js"></script>

@@ -3,3 +3,4 @@ plugins/
 dist/
 .impeccable/
 *.lnk
+.token-optimizer/

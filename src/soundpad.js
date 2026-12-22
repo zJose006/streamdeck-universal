@@ -1,5 +1,6 @@
 // Control remoto de Soundpad (Steam) por su canal local, sin teclas. Cada orden es un texto, como DoPlaySound(3).
 const net = require('node:net');
+const { t } = require('./ui/i18n');
 
 const PIPE = '\\\\.\\pipe\\sp_remote_control';
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -14,7 +15,7 @@ const ask = (command, pipe) => new Promise((resolve, reject) => {
     if (error) reject(error);
     else resolve(Buffer.concat(chunks).toString('utf8'));
   };
-  const timer = setTimeout(() => finish(new Error('Soundpad no responde')), 5000);
+  const timer = setTimeout(() => finish(new Error(t('Soundpad no responde'))), 5000);
   socket.on('connect', () => socket.write(command));
   socket.on('error', finish);
   socket.on('end', () => finish());
@@ -49,7 +50,7 @@ module.exports = (launch, pipe = PIPE) => {
       await sleep(500);
       try { return await send('GetVersion()'); } catch { /* sigue abriéndose */ }
     }
-    throw new Error('No se pudo abrir Soundpad. Comprueba que Steam está en marcha');
+    throw new Error(t('No se pudo abrir Soundpad. Comprueba que Steam está en marcha'));
   };
   const request = async (command) => {
     try {
@@ -62,7 +63,7 @@ module.exports = (launch, pipe = PIPE) => {
   };
   const run = async (command) => {
     const answer = await request(command);
-    if (!answer.startsWith('R-200')) throw new Error(`Soundpad ha rechazado la orden (${answer.trim()})`);
+    if (!answer.startsWith('R-200')) throw new Error(t('Soundpad ha rechazado la orden ({0})', answer.trim()));
   };
   const sounds = async () => parseList(await request('GetSoundlist()'));
 
@@ -71,12 +72,12 @@ module.exports = (launch, pipe = PIPE) => {
     // Por archivo y no por número: el número cambia al reordenar la lista de Soundpad.
     async play(url) {
       const sound = (await sounds()).find((s) => s.url === url);
-      if (!sound) throw new Error('Ese sonido ya no está en Soundpad');
+      if (!sound) throw new Error(t('Ese sonido ya no está en Soundpad'));
       await run(`DoPlaySound(${sound.index})`);
     },
     async random() {
       const list = await sounds();
-      if (!list.length) throw new Error('Soundpad no tiene sonidos');
+      if (!list.length) throw new Error(t('Soundpad no tiene sonidos'));
       await run(`DoPlaySound(${list[Math.floor(Math.random() * list.length)].index})`);
     },
     pause: () => run('DoTogglePause()'),

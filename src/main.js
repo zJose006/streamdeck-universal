@@ -10,12 +10,15 @@ const createActions = require('./actions');
 const { newKey, newPage, newProfile, importProfile, cloneKey, cloneProfile } = require('./profiles');
 const foreground = require('./foreground');
 const apps = require('./apps');
+const { version } = require('../package.json');
 const exeIcon = require('./exeicon');
+const { installed } = require('./installed');
 const keyboard = require('./keyboard');
 const qrcode = require('qrcode-generator');
 const { Remote, newToken } = require('./remote');
 const soundpad = require('./soundpad')(() => shell.openExternal('steam://rungameid/629520'));
-const { TEMPLATES, exeOf, soundpadProfile, obsProfile, fromTemplate, presetKey, presets } = require('./templates');
+const { EN, t, setLanguage, language } = require('./ui/i18n');
+const { TEMPLATES, exeOf, isInstalled, soundpadProfile, obsProfile, fromTemplate, presetKey, presets } = require('./templates');
 
 const VENDOR_APP = 'mars gaming msd.exe';
 const VENDOR_WATCHER = 'streamdockwatcher.exe';
@@ -42,18 +45,27 @@ const visuals = new Map(); // id de tecla -> { images: { estado|all }, title, fl
 
 // ---------- Configuración ----------
 
+const isPreset = (p) => !!(p.preset || p.plugin); // venía hecho, de la app o de un plugin
 function loadConfig() {
   configFile = path.join(app.getPath('userData'), 'config.json');
+  setLanguage('en');
   try {
     config = JSON.parse(fs.readFileSync(configFile, 'utf8'));
+    if (config.language) setLanguage(config.language);
   } catch (error) {
     // Un archivo dañado se aparta en vez de sobrescribirlo.
     if (error.code !== 'ENOENT') fs.renameSync(configFile, `${configFile}.${Date.now()}.bak`);
-    const profile = newProfile('Principal');
+    const profile = newProfile(t('Principal'));
     config = {
       profiles: [profile], current: { profile: profile.id, page: profile.pages[0].id },
       brightness: 80, globals: {},
     };
+  }
+  // Hasta la 0.1 no se apuntaba qué perfiles venían hechos: se reconocen una vez, por su nombre y su programa.
+  if (!config.presetsMarked) {
+    const ready = new Set([...Object.values(TEMPLATES).map((template) => template.name), ...PROGRAMS].flatMap((name) => [name, EN[name]]));
+    for (const p of config.profiles) if (p.app && ready.has(p.name)) p.preset = true;
+    config.presetsMarked = true;
   }
   // Hasta la 0.1, el volumen de Spotify eran las teclas de volumen de Windows; se reconocen por su color.
   for (const key of config.profiles.flatMap((p) => p.pages).flatMap((p) => Object.values(p.keys))) {
@@ -213,6 +225,7 @@ function keyImage(key) {
 }
 
 const GROUP_ICONS = { Sistema: 'monitor', Deck: 'layout-grid', Multiacción: 'layers', Sonido: 'volume-2', Información: 'activity', Apps: 'blocks', Soundpad: 'music', OBS: 'video' };
+const PROGRAMS = ['OBS', 'Soundpad']; // con acciones propias, además de los de TEMPLATES
 const TINTS = { Sistema: '#7ab0ff', Deck: '#ffb454', Multiacción: '#c99bff', Sonido: '#5fd6a5', Información: '#5ccfe6', Apps: '#ff8fb1', Soundpad: '#ff9d5c', OBS: '#b9c2d0' };
 const iconOf = (action, settings) => (typeof action.icon === 'function' ? action.icon(settings) : action.icon);
 
@@ -228,8 +241,9 @@ function keyGlyph(key) {
     return own ? { badge: own } : { glyph: key.settings.app, tint };
   }
   if (action.bare) return {};
+  const target = key.action === 'page' && key.settings.profile !== profile().id && config.profiles.find((p) => p.id === key.settings.profile);
   const badge = programIcon(key.action === 'open' ? key.settings.target
-    : key.action === 'page' && key.settings.profile !== profile().id && config.profiles.find((p) => p.id === key.settings.profile)?.exe);
+    : key.action === 'soundpad' ? installed('Soundpad') : target && (target.exe || installed({ 'obs64.exe': 'OBS', 'soundpad.exe': 'Soundpad' }[target.app])));
   return badge ? { badge } : { glyph: iconOf(action, key.settings), tint };
 }
 
@@ -254,7 +268,7 @@ function keyTitle(key) {
   const title = visuals.get(key.id)?.title;
   if (title != null) return title;
   if (builtin(key.action)) return actions[key.action].title(key.settings, key);
-  return plugins.find(key.action) ? '' : 'Falta plugin';
+  return plugins.find(key.action) ? '' : t('Falta plugin');
 }
 
 const toWindow = (...args) => { if (win && !win.isDestroyed()) win.webContents.send(...args); };
@@ -290,20 +304,25 @@ function flash(key, kind) {
 
 const notify = (message) => toWindow('notify', message);
 
-const isUsed = (id) => !!exeOf(id) || config.profiles.some((p) => appsOf(p).some((name) => TEMPLATES[id].apps.includes(name)));
+// Las acciones guardan sus textos en español y se traducen al enviarlas a la ventana.
+const shown = (fields) => fields?.map((field) => ({
+  ...field, label: field.label && t(field.label), placeholder: field.placeholder && t(field.placeholder),
+  options: field.options?.map(([value, name]) => [value, t(name)]),
+}));
+// `name` identifica la categoría; `title` es lo que se ve.
 // Categoría con las teclas ya hechas de un programa.
 function presetGroup(id) {
   const { name, icon, tint } = TEMPLATES[id];
   return {
-    name, glyph: icon, tint, icon: programIcon(exeOf(id)) || undefined, folded: true,
+    name, title: t(name), glyph: icon, tint, icon: programIcon(exeOf(id)) || undefined, folded: true, kind: 'program', installed: isInstalled(id),
     actions: presets(id).map(({ id: uuid, key }) => {
       const action = actions[key.action];
       const shortcut = key.action === 'hotkey';
       const anywhere = !shortcut || key.settings.app || key.settings.keys.length === 1 && key.settings.keys[0] >= 166;
       return {
         uuid, tint, step: false, anywhere: !!anywhere, glyph: key.style?.glyph || iconOf(action, key.settings),
-        name: key.title ?? action.fields[0].options.find(([value]) => value === key.settings.what)[1],
-        tooltip: `${shortcut ? `${key.settings.label}. ` : ''}${anywhere ? 'Funciona desde cualquier programa.' : 'Se envía al programa que tengas delante.'}`,
+        name: key.title ?? t(action.fields[0].options.find(([value]) => value === key.settings.what)[1]),
+        tooltip: `${shortcut ? `${key.settings.label}. ` : ''}${anywhere ? t('Funciona desde cualquier programa.') : t('Se envía al programa que tengas delante.')}`,
       };
     }),
   };
@@ -311,35 +330,44 @@ function presetGroup(id) {
 
 function pushState() {
   const groups = Object.entries(Object.groupBy(Object.keys(actions), (id) => actions[id].group)).map(([name, ids]) => ({
-    name, glyph: GROUP_ICONS[name], tint: TINTS[name], actions: ids.map((uuid) => ({ uuid, ...actions[uuid] })).map((a) => (
-      { uuid: a.uuid, name: a.name, tooltip: a.tooltip, fields: a.fields, step: a.step, only: a.only, glyph: iconOf(a, {}), tint: TINTS[name] })),
+    name, title: t(name), kind: PROGRAMS.includes(name) ? 'program' : 'app', installed: !!installed(name), glyph: GROUP_ICONS[name], icon: programIcon(installed(name)) || undefined, tint: TINTS[name], actions: ids.map((uuid) => ({ uuid, ...actions[uuid] })).map((a) => (
+      { uuid: a.uuid, name: t(a.name), tooltip: a.tooltip && t(a.tooltip), fields: shown(a.fields), step: a.step, only: a.only, glyph: iconOf(a, {}), icon: a.uuid === 'soundpad' && programIcon(installed('Soundpad')) || undefined, tint: TINTS[name] })),
   }));
   for (const p of plugins.list.values()) {
     groups.push({
-      name: p.manifest.Name, icon: plugins.image(p, p.manifest.CategoryIcon || p.manifest.Icon), uuid: p.uuid, error: p.error, connected: !!p.socket,
+      name: p.manifest.Name, title: p.manifest.Name, kind: 'plugin', icon: plugins.image(p, p.manifest.CategoryIcon || p.manifest.Icon), uuid: p.uuid, error: p.error, connected: !!p.socket,
       actions: p.manifest.Actions
         .filter((a) => (a.Controllers || ['Keypad']).includes('Keypad') && a.VisibleInActionsList !== false)
         .map((a) => ({ uuid: a.UUID, name: a.Name, tooltip: a.Tooltip, icon: plugins.image(p, a.Icon) })),
     });
   }
-  groups.push(...Object.keys(TEMPLATES).filter(isUsed).map(presetGroup)); // los que no están instalados solo estorbarían
+  groups.push(...Object.keys(TEMPLATES).map(presetGroup));
+  for (const group of groups) {
+    group.hidden = !(config.categories?.[group.uuid || group.name] ?? group.kind !== 'program'); // los programas, solo si se piden
+    group.count = group.actions.filter((action) => action.only !== 'step').length;
+    if (group.hidden && group.folded) group.actions = []; // no hace falta enviar sus teclas
+  }
   toWindow('state', {
     layout: device.layout,
     formats: device.formats,
-    devices: device.names,
+    devices: device.names.map((name) => t(name)),
     remote: remoteState,
     obs: { status: obs.state.status, saved: !!config.obs?.password },
     actions: groups,
-    profiles: config.profiles.map((p) => ({ id: p.id, name: p.name, app: p.app, pages: p.pages.map(({ id, name }) => ({ id, name })) })),
+    profiles: config.profiles.map((p) => ({ id: p.id, name: p.name, app: p.app, preset: isPreset(p), pages: p.pages.map(({ id, name }) => ({ id, name })) })),
     current: { profile: profile().id, page: page().id },
     keys: page().keys,
     canPaste: !!copied,
     canUndo: !!history.length,
     brightness: config.brightness,
     screenOff: config.screenOff || 0,
-    follow: config.follow !== false,
+    language: language(),
+    follow: following(),
+    fixed: !!config.fixed,
+    version,
+    home: homeProfile().id,
     animate: config.animate !== false,
-    templates: [...Object.entries(TEMPLATES).map(([id, { name }]) => ({ id, name })), { id: 'soundpad', name: 'Soundpad, con todos tus sonidos' }, { id: 'obs', name: 'OBS, con tus escenas y fuentes de sonido' }],
+    templates: [...Object.entries(TEMPLATES).map(([id, { name }]) => ({ id, name: t(name) })), { id: 'soundpad', name: t('Soundpad, con todos tus sonidos') }, { id: 'obs', name: t('OBS, con tus escenas y fuentes de sonido') }],
     autostart: app.getLoginItemSettings(LOGIN).executableWillLaunchAtLogin,
     status: device.screens.size ? 'connected' : vendorRunning ? 'vendor' : 'disconnected',
   });
@@ -351,8 +379,8 @@ function pushState() {
 let remoteState = { on: false };
 const phoneState = () => ({
   cols: device.layout.cols, rows: device.layout.rows, profile: profile().id, page: page().id,
-  profiles: config.profiles.map((p) => ({ id: p.id, name: p.name, pages: p.pages.map(({ id, name }) => ({ id, name })) })),
-  names: Object.fromEntries(Object.entries(page().keys).map(([pos, key]) => [pos, String(keyTitle(key) || builtin(key.action)?.name || 'Tecla')])),
+  profiles: config.profiles.map((p) => ({ id: p.id, name: p.name, preset: isPreset(p), pages: p.pages.map(({ id, name }) => ({ id, name })) })),
+  names: Object.fromEntries(Object.entries(page().keys).map(([pos, key]) => [pos, String(keyTitle(key) || t(builtin(key.action)?.name || 'Tecla'))])),
 });
 
 async function setRemote(on) {
@@ -384,6 +412,7 @@ function show(profileId, pageId) {
   for (const [pos, key] of Object.entries(page().keys)) toPlugin('willDisappear', pos, key);
   const from = config.current;
   config.current = { profile: profileId, page: pageId };
+  shownAt = Date.now();
   config.current = { profile: profile().id, page: page().id };
   if (from.page !== config.current.page) lastPage = from;
   save();
@@ -496,14 +525,14 @@ const actions = createActions({
   async focus(name) {
     if (isFront(name)) return;
     const exe = config.profiles.find((p) => appsOf(p).includes(name))?.exe;
-    if (!exe) throw new Error(`No encuentro ${name}. Ábrelo una vez y vuelve a probar`);
+    if (!exe) throw new Error(t('No encuentro {0}. Ábrelo una vez y vuelve a probar', name));
     const error = await shell.openPath(exe); // si ya está abierto, trae su ventana
     if (error) throw new Error(error);
     for (let i = 0; i < 30; i++) {
       await new Promise((resolve) => setTimeout(resolve, 100));
       if (isFront(name)) return;
     }
-    throw new Error(`Windows no ha dejado traer ${path.basename(exe, '.exe')} al frente`); // sin esto, el atajo iría a otro programa
+    throw new Error(t('Windows no ha dejado traer {0} al frente', path.basename(exe, '.exe'))); // sin esto, el atajo iría a otro programa
   },
   soundpad,
   obs,
@@ -514,6 +543,9 @@ const actions = createActions({
     const i = pages.indexOf(page());
     if (s.go === 'back') {
       if (lastPage) show(lastPage.profile, lastPage.page);
+    } else if (s.go === 'home') {
+      const home = homeProfile();
+      show(home.id, home.pages[0].id);
     } else if (s.go) {
       show(id, pages[{ next: (i + 1) % pages.length, prev: (i || pages.length) - 1, first: 0 }[s.go]].id);
     } else if (s.page) show(s.profile, s.page);
@@ -539,9 +571,10 @@ function setBlank(on) {
 
 const isFront = (name) => path.basename(foreground() || '').toLowerCase() === name;
 function watchApps() {
-  const visible = Object.values(page().keys).map((key) => builtin(key.action)?.app).filter(Boolean);
+  const keys = Object.values(page().keys);
+  const visible = keys.map((key) => builtin(key.action)?.app).filter(Boolean);
   apps.watch(visible.filter((name) => name !== 'obs'));
-  obs.watch(visible.includes('obs'));
+  obs.watch(visible.includes('obs'), keys.filter((key) => builtin(key.action)?.app === 'obs'));
 }
 const redrawApps = (changed) => {
   for (const [pos, key] of Object.entries(page().keys)) if (changed.includes(builtin(key.action)?.app)) draw(pos);
@@ -557,33 +590,46 @@ obs.onChange = () => {
 };
 
 const appsOf = (p) => (p.app ? p.app.split(', ') : []);
+const STAY = 60000; // lo que dura abierto un perfil que no toca si no se usa el aparato
+let shownAt = 0;
 const RETURN_DELAY = 1500; // pasar un momento por la barra de tareas no cambia de perfil
 let focused = null; // último programa con el foco
 let focusedAt = 0;
+let settled = false; // ya se decidió qué hacer con ese programa: lo que se elija a mano después se respeta
+const hasKeys = (p) => p.pages.some((g) => Object.keys(g.keys).length);
+// El de los programas sin perfil propio: el elegido o, si no, el primero que no sea de un programa.
+const homeProfile = () => config.profiles.find((p) => p.id === config.home) || config.profiles.find((p) => !p.app && hasKeys(p)) || config.profiles[0];
+const following = () => config.follow !== false && !config.fixed;
 function followApp() {
-  if (config.follow === false || !config.profiles.some((p) => p.app)) return;
   const file = foreground();
-  if (!file || file === process.execPath) return; // al editar en esta ventana no se cambia de perfil
+  if (file == null || file === process.execPath) return; // al editar en esta ventana no se cambia de perfil
   const name = path.basename(file).toLowerCase();
+  const target = config.profiles.find((p) => appsOf(p).includes(name) && hasKeys(p)); // uno vacío dejaría el aparato en negro
+  if (!following()) {
+    if (config.fixed) returnFrom(homeProfile(), name);
+    return;
+  }
   if (name !== focused) {
     focused = name;
     focusedAt = Date.now();
-    const target = config.profiles.find((p) => appsOf(p).includes(name));
-    if (target && target.exe !== file) {
+    settled = false;
+    if (!target) return;
+    if (target.exe !== file) {
       target.exe = file; // para mostrar su icono: el del último navegador usado, por ejemplo
       save();
       drawAll();
     }
-    if (!target || target === profile()) return;
-    config.beforeApp ??= config.current; // se guarda: la app puede cerrarse con un perfil automático puesto
-    show(target.id, target.pages[0].id);
-  } else if (config.beforeApp && Date.now() - focusedAt > RETURN_DELAY && !config.profiles.some((p) => appsOf(p).includes(name))) {
-    const back = config.beforeApp;
-    delete config.beforeApp;
-    // Si entretanto se eligió otro perfil a mano, se respeta.
-    if (profile().app) show(back.profile, back.page);
-    else save();
-  }
+    if (target !== profile()) show(target.id, target.pages[0].id);
+  } else if (!target && !settled && Date.now() - focusedAt > RETURN_DELAY) {
+    settled = true;
+    const home = homeProfile();
+    if (home !== profile() && (profile().app || !hasKeys(profile()))) show(home.id, home.pages[0].id);
+  } else if (profile().app) returnFrom(target || homeProfile(), name);
+}
+// Al rato de abrir a mano otro perfil se vuelve al que toca, salvo que se esté usando su programa.
+function returnFrom(due, name) {
+  if (due === profile() || appsOf(profile()).includes(name)) return;
+  if (Date.now() - Math.max(lastUse, shownAt) > STAY) show(due.id, due.pages[0].id);
 }
 
 function tick() {
@@ -643,9 +689,9 @@ async function installPlugin(file) {
   const unpacked = await plugins.unpack(file);
   const { manifest } = unpacked;
   const { response } = await dialog.showMessageBox(win, {
-    type: 'question', buttons: ['Instalar', 'Cancelar'], defaultId: 0, cancelId: 1,
-    message: `¿Instalar ${manifest.Name} ${manifest.Version}?`,
-    detail: `Autor declarado: ${manifest.Author}\n\nEl plugin ejecuta su propio programa en tu PC. Instálalo solo si confías en su origen.`,
+    type: 'question', buttons: [t('Instalar'), t('Cancelar')], defaultId: 0, cancelId: 1,
+    message: t('¿Instalar {0} {1}?', manifest.Name, manifest.Version),
+    detail: t('Autor declarado: {0}\n\nEl plugin ejecuta su propio programa en tu PC. Instálalo solo si confías en su origen.', manifest.Author),
   });
   if (response === 0) await finishInstall(unpacked);
 }
@@ -653,7 +699,7 @@ async function installPlugin(file) {
 async function finishInstall(unpacked) {
   const { manifest } = unpacked;
   const plugin = await plugins.install(unpacked);
-  if (!plugin) throw new Error('El plugin no se pudo cargar');
+  if (!plugin) throw new Error(t('El plugin no se pudo cargar'));
   const bundled = (manifest.Profiles || []).find((p) => p.DeviceType === DEVICE.type);
   if (bundled && !config.profiles.some((p) => p.plugin === plugin.uuid)) {
     const imported = await importFrom(path.join(plugin.dir, `${bundled.Name}.streamDeckProfile`), plugin.uuid);
@@ -722,13 +768,22 @@ const api = {
   sounds: () => soundpad.sounds(),
   async scenes() { await obs.connect(); return obs.state.scenes; },
   async inputs() { await obs.connect(); return obs.state.inputs; },
+  ...obs.lists,
+  category(id, on) {
+    config.categories = { ...config.categories, [id]: !!on };
+    save();
+    pushState();
+  },
   obsPassword(password) {
-    if (!safeStorage.isEncryptionAvailable()) throw new Error('Windows no permite cifrar la contraseña, así que no se ha guardado');
+    if (!safeStorage.isEncryptionAvailable()) throw new Error(t('Windows no permite cifrar la contraseña, así que no se ha guardado'));
     config.obs = { password: password ? safeStorage.encryptString(String(password)).toString('base64') : undefined };
     save();
     return obs.reconnect().finally(pushState);
   },
   quit: () => app.quit(),
+  link(name) {
+    if (['releases', 'issues'].includes(name)) shell.openExternal(`https://github.com/zJose006/streamdeck-universal/${name}`);
+  },
   show,
   press,
   release,
@@ -841,14 +896,31 @@ const api = {
     save();
     pushState();
   },
+  // El perfil por defecto. Fijo: no cambia aunque se abran otros programas.
+  home(fixed) {
+    config.home = profile().id;
+    config.fixed = !!fixed;
+    focused = null;
+    save();
+    pushState();
+  },
   animate(on) {
     config.animate = on;
     save();
     pushState();
     drawAll();
   },
+  language(next) {
+    if (!['es', 'en'].includes(next)) return;
+    config.language = next;
+    setLanguage(next);
+    save();
+    trayMenu();
+    loadWindow(); // al cargar pide el estado y redibuja las teclas
+  },
   follow(on) {
     config.follow = on;
+    config.fixed = false;
     focused = null;
     save();
   },
@@ -859,27 +931,29 @@ const api = {
     };
     if (!Object.hasOwn(special, id) && !Object.hasOwn(TEMPLATES, id)) return;
     const added = Object.hasOwn(special, id) ? await special[id]() : fromTemplate(id, config.profiles, device.layout);
+    added.preset = true;
     config.profiles.push(added);
+    config.categories = { ...config.categories, [TEMPLATES[id]?.name ?? { soundpad: 'Soundpad', obs: 'OBS' }[id]]: true };
     linkApps(added, appsOf(added));
     show(added.id, added.pages[0].id);
   },
   runningApps: () => [...processes].filter((name) => name.endsWith('.exe')).sort(),
   duplicateProfile() {
-    const copy = cloneProfile(profile(), `${profile().name} (copia)`);
+    const copy = cloneProfile(profile(), t('{0} (copia)', profile().name));
     config.profiles.push(copy);
     show(copy.id, copy.pages[0].id);
   },
   async exportProfile() {
     const { filePath } = await dialog.showSaveDialog(win, {
-      defaultPath: `${profile().name.replace(/[\\/:*?"<>|]/g, '_')}.perfil.json`, filters: [{ name: 'Perfil', extensions: ['json'] }],
+      defaultPath: `${profile().name.replace(/[\\/:*?"<>|]/g, '_')}.perfil.json`, filters: [{ name: t('Perfil'), extensions: ['json'] }],
     });
     if (!filePath) return;
     const { id, name, pages } = profile();
     fs.writeFileSync(filePath, JSON.stringify({ id, name, pages }));
-    notify('Perfil exportado.');
+    notify(t('Perfil exportado.'));
   },
   async importProfile() {
-    const file = await pick({ filters: [{ name: 'Perfiles', extensions: ['json', 'streamDeckProfile'] }] });
+    const file = await pick({ filters: [{ name: t('Perfiles'), extensions: ['json', 'streamDeckProfile'] }] });
     if (!file) return;
     let added;
     if (/\.json$/i.test(file)) {
@@ -891,12 +965,12 @@ const api = {
     show(added.id, added.pages[0].id);
   },
   addPage() {
-    const added = newPage(`Página ${profile().pages.length + 1}`);
+    const added = newPage(t('Página {0}', profile().pages.length + 1));
     profile().pages.push(added);
     show(profile().id, added.id);
   },
   async removePage() {
-    if (profile().pages.length === 1 || !await confirm(`¿Borrar "${page().name}" con todas sus teclas?`)) return;
+    if (profile().pages.length === 1 || !await confirm(t('¿Borrar "{0}" con todas sus teclas?', page().name))) return;
     const p = profile();
     const old = page();
     show(p.id, p.pages.find((x) => x !== old).id);
@@ -905,12 +979,12 @@ const api = {
     pushState();
   },
   addProfile() {
-    const added = newProfile(`Perfil ${config.profiles.length + 1}`);
+    const added = newProfile(t('Perfil {0}', config.profiles.length + 1));
     config.profiles.push(added);
     show(added.id, added.pages[0].id);
   },
   async removeProfile() {
-    if (config.profiles.length === 1 || !await confirm(`¿Borrar el perfil "${profile().name}" y todas sus páginas?`)) return;
+    if (config.profiles.length === 1 || !await confirm(t('¿Borrar el perfil "{0}" y todas sus páginas?', profile().name))) return;
     const old = profile();
     const next = config.profiles.find((x) => x !== old);
     show(next.id, next.pages[0].id);
@@ -919,11 +993,11 @@ const api = {
     pushState();
   },
   async installPlugin() {
-    const file = await pick({ filters: [{ name: 'Plugin de Stream Deck', extensions: ['streamDeckPlugin'] }] });
+    const file = await pick({ filters: [{ name: t('Plugin de Stream Deck'), extensions: ['streamDeckPlugin'] }] });
     if (file) await installPlugin(file);
   },
   async removePlugin(uuid) {
-    if (!await confirm('¿Desinstalar este plugin? Sus teclas se quedan, pero dejarán de funcionar.')) return;
+    if (!await confirm(t('¿Desinstalar este plugin? Sus teclas se quedan, pero dejarán de funcionar.'))) return;
     await plugins.remove(uuid);
     pushState();
     drawAll();
@@ -951,12 +1025,14 @@ const api = {
 
 async function confirm(message) {
   const { response } = await dialog.showMessageBox(win, {
-    type: 'warning', message, buttons: ['Borrar', 'Cancelar'], defaultId: 1, cancelId: 1,
+    type: 'warning', message, buttons: [t('Borrar'), t('Cancelar')], defaultId: 1, cancelId: 1,
   });
   return response === 0;
 }
 
 const sendMaximized = () => toWindow('maximized', win.isMaximized());
+
+const loadWindow = () => win.loadFile(path.join(__dirname, 'ui', 'index.html'), { query: { lang: language() } });
 
 function createWindow() {
   win = new BrowserWindow({
@@ -971,7 +1047,7 @@ function createWindow() {
       backgroundThrottling: false, // la ventana dibuja las teclas aunque esté oculta
     },
   });
-  win.loadFile(path.join(__dirname, 'ui', 'index.html'));
+  loadWindow();
   for (const event of ['maximize', 'unmaximize']) win.on(event, sendMaximized);
   for (const event of ['show', 'hide', 'minimize', 'restore']) win.on(event, () => toWindow('visible', win.isVisible() && !win.isMinimized()));
   win.on('close', (event) => {
@@ -993,6 +1069,11 @@ app.on('web-contents-created', (_, contents) => {
 const LOGIN = { path: process.execPath, args: [...(app.isPackaged ? [] : [path.join(__dirname, '..')]), '--hidden'] };
 const showWindow = () => { win.show(); win.focus(); };
 
+const trayMenu = () => tray.setContextMenu(Menu.buildFromTemplate([
+  { label: t('Abrir'), click: showWindow },
+  { label: t('Salir del todo'), click: () => app.quit() },
+]));
+
 async function start() {
   loadConfig();
   device.setBrightness(config.brightness);
@@ -1011,7 +1092,7 @@ async function start() {
   });
   remote.on('show', (profileId, pageId) => { if (config.profiles.some((p) => p.id === profileId)) show(profileId, pageId); });
 
-  plugins = new Plugins(path.join(app.getPath('userData'), 'plugins'), app.getLocale().split('-')[0]);
+  plugins = new Plugins(path.join(app.getPath('userData'), 'plugins'), language());
   plugins.on('message', onPluginMessage);
   plugins.on('change', pushState);
   plugins.on('ready', (uuid) => {
@@ -1044,10 +1125,7 @@ async function start() {
   createWindow();
   tray = new Tray(nativeImage.createFromPath(path.join(__dirname, 'ui', 'tray.png')));
   tray.setToolTip('StreamDeck Universal');
-  tray.setContextMenu(Menu.buildFromTemplate([
-    { label: 'Abrir', click: showWindow },
-    { label: 'Salir', click: () => app.quit() },
-  ]));
+  trayMenu();
   tray.on('click', showWindow);
   app.on('second-instance', showWindow);
   watchProcesses();

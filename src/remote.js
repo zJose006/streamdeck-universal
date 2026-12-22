@@ -7,6 +7,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { WebSocketServer } = require('ws');
 const { Screen } = require('./device');
+const { t, language } = require('./ui/i18n');
 
 const PORT = 47820;
 const FILES = {
@@ -84,13 +85,15 @@ class Remote extends EventEmitter {
     const server = http.createServer((request, response) => {
       const file = request.method === 'GET' && Object.hasOwn(FILES, request.url.split('?')[0]) && FILES[request.url.split('?')[0]];
       if (!file) return response.writeHead(404, HEADERS).end();
-      response.writeHead(200, { ...HEADERS, 'Content-Type': file[1] }).end(fs.readFileSync(path.join(__dirname, 'remote', file[0])));
+      let body = fs.readFileSync(path.join(__dirname, 'remote', file[0]));
+      if (file[0].endsWith('.html')) body = String(body).replace(/\{\{(.+?)\}\}/g, (_, text) => (text === 'lang' ? language() : t(text)));
+      response.writeHead(200, { ...HEADERS, 'Content-Type': file[1] }).end(body);
     });
     const sockets = new WebSocketServer({ server, path: '/ws', maxPayload: 1024 });
     sockets.on('error', () => {}); // ya lo cuenta `server`
     sockets.on('connection', (socket) => this.welcome(socket));
     await new Promise((resolve, reject) => {
-      server.once('error', (error) => reject(error.code === 'EADDRINUSE' ? new Error(`El puerto ${this.port} está ocupado por otro programa`) : error));
+      server.once('error', (error) => reject(error.code === 'EADDRINUSE' ? new Error(t('El puerto {0} está ocupado por otro programa', this.port)) : error));
       server.listen(this.port, this.host, resolve);
     });
     Object.assign(this, { server, sockets });

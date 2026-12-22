@@ -77,4 +77,5 @@ test('perfil de Soundpad con todos los sonidos y una tecla para parar', () => {
   assert.equal(pages.length, 3);
   assert.deepEqual(keys.filter((key) => key.action === 'soundpad').map((key) => key.settings.sound.url), sounds.map((s) => s.url));
   assert.equal(pages[0].keys['0,0'].action, 'soundpadStop');
+  assert.ok(pages.every((page) => page.keys['3,2'].settings.go === 'home' && page.keys['4,2'].settings.go === 'next'));
 });

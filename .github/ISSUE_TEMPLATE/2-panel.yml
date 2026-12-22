@@ -1,28 +1,28 @@
-name: ¿Funciona mi panel? / Does my panel work?
-description: Ayuda a completar la lista de aparatos compatibles / Help complete the list of compatible devices
+name: Does my panel work? / ¿Funciona mi panel?
+description: Help complete the list of compatible devices / Ayuda a completar la lista de aparatos compatibles
 body:
   - type: input
     id: panel
     attributes:
-      label: Marca y modelo del panel / Panel brand and model
+      label: Panel brand and model / Marca y modelo del panel
     validations:
       required: true
   - type: input
     id: usb
     attributes:
-      label: Identificador USB / USB identifier
-      description: Administrador de dispositivos > el panel > Propiedades > Detalles > Id. de hardware. Copia solo VID y PID. / Device Manager > the panel > Properties > Details > Hardware Ids. Copy only VID and PID.
+      label: USB identifier / Identificador USB
+      description: Device Manager > the panel > Properties > Details > Hardware Ids. Copy only VID and PID. / Administrador de dispositivos > el panel > Propiedades > Detalles > Id. de hardware. Copia solo VID y PID.
       placeholder: VID_0B00&PID_1000
   - type: checkboxes
     id: funciona
     attributes:
-      label: Qué funciona / What works
+      label: What works / Qué funciona
       options:
-        - label: La app lo reconoce / The app recognises it
-        - label: Las imágenes salen derechas y en su tecla / Images are upright and on the right key
-        - label: Cada tecla hace lo suyo / Each key does its own action
-        - label: Mantener pulsado / Press and hold
+        - label: The app recognises it / La app lo reconoce
+        - label: Images are upright and on the right key / Las imágenes salen derechas y en su tecla
+        - label: Each key does its own action / Cada tecla hace lo suyo
+        - label: Press and hold / Mantener pulsado
   - type: textarea
     id: notas
     attributes:
-      label: Algo más que contar / Anything else
+      label: Anything else / Algo más que contar

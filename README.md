@@ -1,90 +1,97 @@
 # StreamDeck Universal
 
-**Español** · [English](README.en.md)
+**English** · [Español](README.es.md)
 
-Aplicación gratuita para Windows que da una segunda vida a los paneles de teclas con pantalla de marcas como Mars Gaming, Ajazz o Mirabox.
+A free Windows app that gives a second life to LCD key panels from brands such as Mars Gaming, Ajazz and Mirabox.
 
-![Ventana principal con un perfil de ejemplo](docs/capturas/principal.png)
+![Main window with a sample profile](docs/capturas/en/principal.png)
 
-**[Descargar la última versión](https://github.com/zJose006/streamdeck-universal/releases/latest)** · **[Dar feedback](https://github.com/zJose006/streamdeck-universal/issues/new/choose)**
+**[Download the latest version](https://github.com/zJose006/streamdeck-universal/releases/latest)** · **[Give feedback](https://github.com/zJose006/streamdeck-universal/issues/new/choose)**
 
-> Es una primera versión. Solo está probada con un **Mars Gaming MSD-ONE**. Si tienes otro modelo, tu experiencia ayuda mucho.
+> This is an early version. It has only been tested with a **Mars Gaming MSD-ONE**. If you have another model, your experience helps a lot.
 
-## Por qué existe
+## Why it exists
 
-Los paneles «chinos» tipo stream deck suelen ser buen hardware con un programa abandonado: pocas opciones, sin novedades y sin forma de añadir lo que te falta. Esta app nació porque el programa de mi Mars Gaming MSD no me dejaba hacer lo que quería.
+Budget "Chinese" stream deck-style panels are often good hardware with abandoned software: few options, no updates and no way to add what you are missing. This app was born because the software for my Mars Gaming MSD would not let me do what I wanted.
 
-**No pretende suplantar la app de Elgato ni la de ninguna otra marca.** Es un proyecto personal, sin relación con Elgato, Corsair, Mars Gaming, Ajazz, Mirabox ni los demás fabricantes y programas que se mencionan. Sus nombres y logotipos son de sus dueños. Si tienes un Stream Deck de Elgato, su app oficial es la opción recomendada.
+**It is not meant to replace Elgato's app or any other brand's.** It is a personal project, not affiliated with Elgato, Corsair, Mars Gaming, Ajazz, Mirabox or any other manufacturer or program mentioned here. Their names and logos belong to their owners. If you have an Elgato Stream Deck, its official app is the recommended choice.
 
-## Qué ofrece
+## What it offers
 
-- **Acciones propias:** abrir apps y webs, atajos de teclado, escribir texto, ratón, funciones de Windows, audios, cuenta atrás, cronómetro, reloj y uso del PC.
-- **Multiacción:** varios pasos con una sola tecla.
-- **Spotify y Discord en segundo plano:** la tecla muestra el estado real, como el tipo de aleatorio o si el micro está silenciado.
-- **OBS:** grabar, emitir, cambiar de escena y silenciar fuentes.
-- **Soundpad:** lanza tus sonidos sin asignarles teclas del teclado.
-- **Perfil según el programa:** al abrir VS Code, Photoshop o el navegador, el panel cambia solo.
-- **Perfiles ya hechos** para 18 programas, además de OBS y Soundpad.
-- **Uso desde el móvil:** convierte tu teléfono en otro panel, en la misma red.
-- **Plugins de Stream Deck** (`.streamDeckPlugin`) que traigan un `.exe` o JavaScript de Node. Los que son una página HTML no funcionan.
-- **Iconos** que se animan al pulsar, y tus propias imágenes o GIF.
+- **Only the categories you use:** the **Categories…** window turns each program on or off, with search and filters. Programs start turned off.
+- **Built-in actions:** open apps and websites, keyboard shortcuts, type text, mouse, Windows functions, audio files, countdown, stopwatch, clock and PC usage.
+- **Multi-action:** several steps with a single key.
+- **Spotify and Discord in the background:** the key shows the real state, such as the shuffle mode or whether your microphone is muted.
+- **OBS:** record, stream, replay, scenes and studio mode; show or hide sources, change their volume, toggle filters, take screenshots and see dropped frames.
+- **Soundpad:** play your sounds without assigning keyboard keys to them.
+- **Per-program profiles:** the panel switches by itself when you open VS Code, Photoshop or your browser. In any other program it uses your default profile, and you can also keep one profile fixed.
+- **Ready-made profiles** for 30 programs, plus OBS and Soundpad.
+- **Use it from your phone:** turn your phone into another panel on the same network.
+- **Stream Deck plugins** (`.streamDeckPlugin`) that ship an `.exe` or Node JavaScript. Plugins that are an HTML page do not work.
+- **Icons** that animate when pressed, plus your own images or GIFs.
 
-## Para qué se puede usar
+## What you can use it for
 
-| Uso | Ejemplo |
+| Use | Example |
 |---|---|
-| **Directos y grabaciones** | Cambiar de escena, grabar, silenciar el micro y lanzar un sonido |
-| **Trabajo** | Atajos de tu editor, hoja de cálculo o programa de diseño, siempre a la vista |
-| **Música** | Controlar Spotify sin salir de lo que estás haciendo |
-| **Llamadas** | Silenciar el micro de Discord y ver si está abierto |
-| **Juegos** | Atajos y plugins compatibles |
+| **Streaming and recording** | Switch scenes, record, mute the microphone and play a sound |
+| **Work** | Shortcuts for your editor, spreadsheet or design program, always in view |
+| **Music** | Control Spotify without leaving what you are doing |
+| **Calls** | Mute your Discord microphone and see whether it is open |
+| **Games** | Shortcuts and compatible plugins |
 
-## Capturas
+## Screenshots
 
-Las capturas usan datos de ejemplo.
+The screenshots use sample data. The app is in English and Spanish: it starts in English, and you can switch to Spanish in **Settings** (the gear at the top).
 
-| Menú radial para añadir acciones | Programas con teclas ya hechas |
+| Radial menu to add actions | Programs with ready-made keys |
 |---|---|
-| ![Menú radial con las categorías](docs/capturas/radial.png) | ![Menú radial con los programas instalados](docs/capturas/radial-programas.png) |
+| ![Radial menu with the categories](docs/capturas/en/radial.png) | ![Radial menu with the enabled programs](docs/capturas/en/radial-programas.png) |
 
-| Ajustes de una tecla | OBS |
+| Settings of a key | OBS |
 |---|---|
-| ![Panel de ajustes de una tecla de Soundpad](docs/capturas/ajustes.png) | ![Perfil de OBS con escenas y fuentes](docs/capturas/obs.png) |
+| ![Settings panel of a Soundpad key](docs/capturas/en/ajustes.png) | ![OBS profile with scenes and sources](docs/capturas/en/obs.png) |
 
-| Spotify | En el móvil |
+| Spotify | On a phone |
 |---|---|
-| ![Perfil de Spotify](docs/capturas/spotify.png) | <img src="docs/capturas/movil.png" alt="El perfil de Spotify en un móvil" width="260"> |
+| ![Spotify profile](docs/capturas/en/spotify.png) | <img src="docs/capturas/en/movil.png" alt="The Spotify profile on a phone" width="260"> |
 
-## Requisitos
-
-- **Windows 10 u 11 de 64 bits.** No hay versión para Mac ni Linux.
-- **Unos 400 MB** de espacio en disco.
-- **Un panel compatible o un móvil.** Sin ninguno puedes abrirla y configurarla, pero no pulsar teclas físicas.
-- Solo si los usas: OBS 28 o posterior, Soundpad de Steam, o Spotify y Discord de escritorio en español o inglés.
-
-### Aparatos
-
-| Estado | Modelos |
+| Categories | App settings |
 |---|---|
-| **Probado** | Mars Gaming MSD-ONE (USB `0B00:1000`) |
-| **Reconocidos, sin probar** | Mars Gaming MSD-TWO y otra versión del MSD-ONE; Ajazz AKP153 y AKP03; Mirabox HSV293S y N3; Mad Dog GK150K; Risemode Vision 01; Soomfon; Redragon SS-551; otros de la tabla `MODELS` de [src/device.js](src/device.js); Stream Deck de Elgato |
+| ![Window to turn categories on and off](docs/capturas/en/categorias.png) | ![Settings window with the version](docs/capturas/en/opciones.png) |
 
-Las ruedas giratorias no se usan. En algunos modelos, como el MSD-ONE probado, el panel avisa al pulsar pero no al soltar, así que «mantener pulsado» no funciona en ellos.
+## Requirements
 
-## Instalación
+- **64-bit Windows 10 or 11.** There is no Mac or Linux version.
+- **About 400 MB** of disk space.
+- **A compatible panel or a phone.** Without either you can open and configure the app, but not press physical keys.
+- Only if you use them: OBS 30.1 or later, Soundpad from Steam, or desktop Spotify and Discord in Spanish or English.
 
-1. Descarga `StreamDeck-Universal-Setup-….exe` desde [la última versión](https://github.com/zJose006/streamdeck-universal/releases/latest).
-2. Ábrelo y sigue los pasos. Windows puede mostrar «Windows protegió su PC», porque el instalador **no está firmado**: los certificados son de pago. Si te fías de esta página, pulsa **Más información > Ejecutar de todas formas**. Si no, puedes revisar el código y arrancarla desde él, como se explica abajo.
-3. Conecta el panel y abre **StreamDeck Universal**.
-4. Haz clic en una tecla vacía y elige una acción.
+The ready-made Word, Excel and PowerPoint keys use the shortcuts of Office in the language you choose for the app: English or Spanish.
 
-**Si usas MARS GAMING MSD:** mientras esta app está abierta, cierra la de Mars Gaming de forma forzada, porque las dos no pueden escribir en el aparato a la vez. No la desinstala. Para volver a ella, pulsa **Salir del todo** en esta. Si usas el programa de otra marca, ciérralo tú antes.
+### Devices
 
-La X esconde la ventana y la app sigue junto al reloj. Para cerrarla, usa **Salir del todo**.
+| Status | Models |
+|---|---|
+| **Tested** | Mars Gaming MSD-ONE (USB `0B00:1000`) |
+| **Recognised, untested** | Mars Gaming MSD-TWO and another version of the MSD-ONE; Ajazz AKP153 and AKP03; Mirabox HSV293S and N3; Mad Dog GK150K; Risemode Vision 01; Soomfon; Redragon SS-551; others in the `MODELS` table of [src/device.js](src/device.js); Elgato Stream Deck |
 
-### Desde el código
+Rotary knobs are not used. On some models, such as the tested MSD-ONE, the panel reports when a key is pressed but not when it is released, so "press and hold" does not work on them.
 
-Necesitas [Node.js](https://nodejs.org) 22 o posterior.
+## Installation
+
+1. Download `StreamDeck-Universal-Setup-….exe` from [the latest version](https://github.com/zJose006/streamdeck-universal/releases/latest).
+2. Open it and follow the steps. Windows may show "Windows protected your PC" because the installer **is not signed**: certificates cost money. If you trust this page, click **More info > Run anyway**. If not, you can review the code and start the app from it, as explained below.
+3. Connect the panel and open **StreamDeck Universal**.
+4. Click an empty key and choose an action.
+
+**If you use MARS GAMING MSD:** while this app is open, it force-closes the Mars Gaming one, because both cannot write to the device at the same time. It does not uninstall it. To go back to it, click **Quit** in this app. If you use another brand's software, close it yourself first.
+
+The X hides the window and the app keeps running next to the clock. To close it, use **Quit**.
+
+### From source
+
+You need [Node.js](https://nodejs.org) 22 or later.
 
 ```
 git clone https://github.com/zJose006/streamdeck-universal.git
@@ -93,39 +100,39 @@ npm install
 npm start
 ```
 
-`npm test` pasa las pruebas y `npm run dist` crea el instalador en `dist/`.
+`npm test` runs the tests and `npm run dist` builds the installer in `dist/`.
 
-## Conectar OBS y el móvil
+## Connecting OBS and your phone
 
 **OBS**
-1. En OBS, abre **Herramientas > Ajustes del servidor WebSocket**, activa el servidor y deja el puerto 4455.
-2. En la app, añade una tecla de la categoría **OBS** y escribe la contraseña en sus ajustes.
+1. In OBS, open **Tools > WebSocket Server Settings**, enable the server and keep port 4455.
+2. In the app, add a key from the **OBS** category and type the password in its settings.
 
-La tecla de emitir empieza o corta el directo con un solo toque.
+The **Go live** key, and stopping a recording, ask for a second press within 2 seconds. You can turn that off in the settings of each key; inside a multi-action it is never asked.
 
-**Móvil**
-1. Pulsa el icono del teléfono, arriba, y activa la conexión.
-2. Escanea el código QR con el móvil en la misma red.
+**Phone**
+1. Click the phone icon at the top and turn the connection on.
+2. Scan the QR code with a phone on the same network.
 
-## Privacidad y seguridad
+## Privacy and security
 
-- La app no tiene cuentas, ni telemetría, ni servidor propio. Los plugins que instales pueden conectarse a internet por su cuenta.
-- Los perfiles y ajustes se guardan en `%APPDATA%\StreamDeck Universal`.
-- La contraseña de OBS se guarda cifrada por Windows. El texto de **Escribir texto** no: no lo uses para contraseñas.
-- La conexión con el móvil está apagada de serie. Va protegida por la clave del enlace, pero **sin cifrar**: úsala solo en redes de confianza y no compartas el enlace.
-- Un plugin es un programa que se ejecuta en tu PC. Instala solo los que conozcas.
+- The app has no accounts, no telemetry and no server of its own. Plugins you install may connect to the internet by themselves.
+- Profiles and settings are stored in `%APPDATA%\StreamDeck Universal`.
+- The OBS password is stored encrypted by Windows. Text in **Type text** is not: do not use it for passwords.
+- The phone connection is off by default. It is protected by the key in the link, but **not encrypted**: use it only on networks you trust and do not share the link.
+- A plugin is a program that runs on your PC. Only install those you know.
 
 ## Feedback
 
-[Abre un aviso](https://github.com/zJose006/streamdeck-universal/issues/new/choose) para contar un fallo, proponer una idea o decir si tu panel funciona. Puedes escribir en español o en inglés. Lo más útil ahora mismo es saber **qué modelos funcionan**. No incluyas contraseñas ni el enlace del móvil en las capturas.
+[Open an issue](https://github.com/zJose006/streamdeck-universal/issues/new/choose) to report a problem, suggest an idea or say whether your panel works. You can write in English or Spanish. The most useful thing right now is knowing **which models work**. Do not include passwords or the phone link in your screenshots.
 
-## Créditos
+## Credits
 
-- El protocolo USB se escribió a partir de lo documentado en [mirajazz](https://github.com/4ndv/mirajazz) y [opendeck-akp153](https://github.com/4ndv/opendeck-akp153).
-- Los Stream Deck de Elgato usan [@elgato-stream-deck/node](https://github.com/Julusian/node-elgato-stream-deck) (MIT).
-- Los iconos son de [Lucide](https://lucide.dev) (ISC, en `src/ui/ICONS-LICENSE.txt`).
-- Hecha con [Electron](https://www.electronjs.org) y con ayuda de Claude Code.
+- The USB protocol was written from what is documented in [mirajazz](https://github.com/4ndv/mirajazz) and [opendeck-akp153](https://github.com/4ndv/opendeck-akp153).
+- Elgato Stream Decks use [@elgato-stream-deck/node](https://github.com/Julusian/node-elgato-stream-deck) (MIT).
+- Icons are from [Lucide](https://lucide.dev) (ISC, in `src/ui/ICONS-LICENSE.txt`).
+- Made with [Electron](https://www.electronjs.org) and with help from Claude Code.
 
-## Licencia
+## License
 
-[MIT](LICENSE): puedes usar, modificar y repartir el código si conservas el aviso de copyright. Las bibliotecas, los iconos y los plugins de terceros tienen sus propias licencias. StarDeck y otros plugins no van incluidos.
+[MIT](LICENSE): you may use, modify and share the code as long as you keep the copyright notice. Third-party libraries, icons and plugins have their own licenses. StarDeck and other plugins are not included.

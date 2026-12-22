@@ -2,6 +2,7 @@
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { t } = require('./ui/i18n');
 const { EventEmitter } = require('node:events');
 const { spawn, execFile } = require('node:child_process');
 const { promisify } = require('node:util');
@@ -63,7 +64,7 @@ class Plugins extends EventEmitter {
     const file = path.resolve(plugin.dir, code);
     const isNode = /\.[cm]?js$/i.test(code);
     if (!file.startsWith(plugin.dir + path.sep) || !(isNode || /\.exe$/i.test(code))) {
-      plugin.error = `Tipo de plugin no compatible: ${code}`;
+      plugin.error = t('Tipo de plugin no compatible: {0}', code);
       return;
     }
     const args = [
@@ -82,7 +83,7 @@ class Plugins extends EventEmitter {
     const ended = (reason) => {
       if (plugin.child !== child) return; // parado o reemplazado a propósito
       plugin.child = null;
-      plugin.error = `El plugin se cerró (${reason})`;
+      plugin.error = t('El plugin se cerró ({0})', reason);
       this.emit('change');
       if (plugin.restarts++ < MAX_RESTARTS) {
         setTimeout(() => {
@@ -91,7 +92,7 @@ class Plugins extends EventEmitter {
       }
     };
     child.on('error', (error) => ended(error.message));
-    child.on('exit', (exitCode) => ended(`código ${exitCode}`));
+    child.on('exit', (exitCode) => ended(t('código {0}', exitCode)));
   }
 
   info(plugin) {
@@ -176,7 +177,7 @@ class Plugins extends EventEmitter {
     const tmp = path.join(this.dir, '.tmp');
     await extract(file, tmp);
     const name = fs.readdirSync(tmp).find((f) => /^[\w.-]+\.sdPlugin$/.test(f));
-    if (!name) throw new Error('El archivo no contiene ningún plugin de Stream Deck');
+    if (!name) throw new Error(t('El archivo no contiene ningún plugin de Stream Deck'));
     return { dir: path.join(tmp, name), manifest: readManifest(path.join(tmp, name)) };
   }
 

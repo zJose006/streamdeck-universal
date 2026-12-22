@@ -5,12 +5,34 @@ const { WebSocketServer } = require('ws');
 const sha = (text) => createHash('sha256').update(text).digest('base64');
 module.exports = (password, port = 0) => {
   const obs = {
-    calls: [], logins: 0, record: false, paused: false, stream: false, camera: false, replay: null, scene: 's1', muted: { mic: false, pc: false },
+    calls: [], logins: 0, record: false, paused: false, stream: false, camera: false, replay: null, scene: 's1', muted: { mic: false, pc: false }, db: { mic: -10, pc: -59 },
+    studio: false, preview: null, shown: true, filter: false, profile: 'Directo', collection: 'Principal', shots: [], chapters: true, // chapters: false, si no graba en MP4 híbrido
   };
   const answers = {
     GetSceneList: () => ({ currentProgramSceneUuid: obs.scene, scenes: [{ sceneUuid: 's2', sceneName: 'Pausa' }, { sceneUuid: 's1', sceneName: 'Juego' }] }),
-    GetRecordStatus: () => ({ outputActive: obs.record, outputPaused: obs.paused }),
-    GetStreamStatus: () => ({ outputActive: obs.stream }),
+    GetRecordStatus: () => ({ outputActive: obs.record, outputPaused: obs.paused, outputDuration: 65000 }),
+    GetStreamStatus: () => ({ outputActive: obs.stream, outputDuration: 3725000, outputSkippedFrames: 7 }),
+    GetStats: () => ({ cpuUsage: 3.4, activeFps: 59.94 }),
+    GetInputVolume: ({ inputUuid }) => (inputUuid in obs.db ? { inputVolumeDb: obs.db[inputUuid] } : 604),
+    SetInputVolume: ({ inputUuid, inputVolumeDb }) => { obs.db[inputUuid] = inputVolumeDb; },
+    GetStudioModeEnabled: () => ({ studioModeEnabled: obs.studio }),
+    SetStudioModeEnabled: ({ studioModeEnabled }) => { obs.studio = studioModeEnabled; },
+    SetCurrentPreviewScene: ({ sceneUuid }) => { obs.preview = sceneUuid; },
+    TriggerStudioModeTransition: () => { if (!obs.studio) return 506; obs.scene = obs.preview; },
+    GetSceneItemList: ({ sceneUuid }) => ({ sceneItems: sceneUuid === 's1' ? [{ sceneItemId: 4, sourceName: 'Webcam' }, { sceneItemId: 7, sourceName: 'Alertas' }] : [] }),
+    GetSceneItemEnabled: ({ sceneItemId }) => (sceneItemId === 4 ? { sceneItemEnabled: obs.shown } : 600),
+    SetSceneItemEnabled: ({ sceneItemEnabled }) => { obs.shown = sceneItemEnabled; },
+    GetSourceFilterList: ({ sourceUuid }) => ({ filters: sourceUuid === 'mic' ? [{ filterName: 'Ruido | fondo' }] : [] }),
+    GetSourceFilter: ({ filterName }) => (filterName === 'Ruido | fondo' ? { filterEnabled: obs.filter } : 600),
+    SetSourceFilterEnabled: ({ filterEnabled }) => { obs.filter = filterEnabled; },
+    GetRecordDirectory: () => ({ recordDirectory: 'C:/Videos' }),
+    SaveSourceScreenshot: (data) => { obs.shots.push(data); },
+    CreateRecordChapter: () => (obs.chapters ? undefined : 702),
+    GetProfileList: () => ({ currentProfileName: obs.profile, profiles: ['Directo', 'Grabar'] }),
+    SetCurrentProfile: ({ profileName }) => { obs.profile = profileName; },
+    GetSceneCollectionList: () => ({ currentSceneCollectionName: obs.collection, sceneCollections: ['Principal', 'Podcast'] }),
+    SetCurrentSceneCollection: ({ sceneCollectionName }) => { obs.collection = sceneCollectionName; },
+    StopReplayBuffer: () => { obs.replay = false; },
     GetVirtualCamStatus: () => ({ outputActive: obs.camera }),
     GetReplayBufferStatus: () => (obs.replay == null ? 604 : { outputActive: obs.replay }),
     GetInputList: () => ({ inputs: [{ inputUuid: 'mic', inputName: 'Micro' }, { inputUuid: 'pc', inputName: 'Audio del PC' }, { inputUuid: 'img', inputName: 'Imagen' }] }),

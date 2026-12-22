@@ -50,7 +50,7 @@ function buildKey(col, row, side, number) {
   const pos = `${col},${row}`;
   if (side) $('deck').append(el('span'));
   const canvas = el('canvas', { width: SIZE, height: SIZE });
-  const name = side ? `Pantalla lateral ${row + 1}` : `Tecla ${number}`;
+  const name = side ? t('Pantalla lateral {0}', row + 1) : t('Tecla {0}', number);
   const button = el('button', { className: side ? 'key side' : 'key', title: name }, canvas, icon('plus'));
   button.onclick = () => {
     select(pos);
@@ -311,17 +311,17 @@ function render(next) {
     renderActions();
   }
 
-  $('profile').replaceChildren(...state.profiles.map((p) =>
-    el('option', { value: p.id, textContent: p.name, selected: p.id === state.current.profile })));
+  $('profile').replaceChildren(...grouped(state.profiles).map(([label, list]) => el('optgroup', { label }, ...list.map((p) =>
+    el('option', { value: p.id, textContent: p.name, selected: p.id === state.current.profile })))));
   const profile = state.profiles.find((p) => p.id === state.current.profile);
   $('remove-profile').disabled = state.profiles.length === 1;
   renderPages(profile);
 
   $('status').className = state.status;
   $('status').textContent = {
-    connected: state.devices.length === 1 ? `${state.devices[0]} conectado` : `${state.devices.length} pantallas conectadas`,
-    vendor: 'Cerrando MARS GAMING MSD…',
-    disconnected: 'Ningún aparato conectado',
+    connected: state.devices.length === 1 ? t('{0} conectado', state.devices[0]) : t('{0} pantallas conectadas', state.devices.length),
+    vendor: t('Cerrando MARS GAMING MSD…'),
+    disconnected: t('Ningún aparato conectado'),
   }[state.status];
   $('status').title = state.devices.join(', ') || $('status').textContent;
   renderRemote();
@@ -331,17 +331,22 @@ function render(next) {
   $('undo').disabled = !state.canUndo;
 
   $('autostart').checked = state.autostart;
+  $('language').value = state.language;
   $('follow').checked = state.follow;
+  $('version').textContent = state.version;
   $('animate').checked = state.animate;
   $('screen-off').value = state.screenOff;
   $('profile-name').textContent = profile.name;
+  if (document.activeElement !== $('profile-title')) $('profile-title').value = profile.name;
+  $('home').checked = $('home').disabled = state.home === profile.id; // siempre hay uno: se cambia activándolo en otro
+  $('fixed').checked = state.fixed && state.home === profile.id;
   if (document.activeElement !== $('profile-app')) $('profile-app').value = profile.app || '';
 
   for (const [pos, { button, name }] of cells) {
     const key = state.keys[pos];
     button.draggable = !!key;
     button.classList.toggle('filled', !!key);
-    button.ariaLabel = `${name}: ${key ? key.title || actionInfo(key.action)?.name || key.action : 'vacía'}`;
+    button.ariaLabel = `${name}: ${key ? key.title || actionInfo(key.action)?.name || key.action : t('vacía')}`;
   }
   renderEditor();
   if (before && before.page !== state.current.page) {
@@ -351,25 +356,33 @@ function render(next) {
 }
 
 // Marca las acciones que no necesitan tener su programa delante.
-const star = () => el('span', { className: 'star', title: 'Funciona desde cualquier app' }, icon('star'));
+const star = () => el('span', { className: 'star', title: t('Funciona desde cualquier app') }, icon('star'));
+
+// Los del usuario primero; aparte, los que venían hechos. Un grupo vacío no sale.
+const grouped = (profiles) => [[t('Mis perfiles'), profiles.filter((p) => !p.preset)], [t('Perfiles ya hechos'), profiles.filter((p) => p.preset)]]
+  .filter(([, list]) => list.length);
+
+function logoOf(group) {
+  const logo = el('span', { className: 'logo' }, group.icon ? el('img', { src: group.icon, alt: '' }) : icon(group.glyph || 'puzzle'));
+  if (group.tint) logo.style.color = group.tint;
+  return logo;
+}
 
 function renderActions() {
   const scroll = $('actions').scrollTop;
-  const visible = state.actions.filter((group) => group.uuid || group.actions.some((action) => action.only !== 'step'));
+  const visible = state.actions.filter((group) => !group.hidden).filter((group) => group.uuid || group.actions.some((action) => action.only !== 'step'));
   $('actions').replaceChildren(...visible.map((group) => {
-    const logo = el('span', { className: 'logo' }, group.icon ? el('img', { src: group.icon, alt: '' }) : icon(group.glyph || 'puzzle'));
-    if (group.tint) logo.style.color = group.tint;
-    const title = el('summary', {}, icon('chevron-right'), logo, group.name);
+    const title = el('summary', {}, icon('chevron-right'), logoOf(group), group.title);
     if (group.uuid) {
       title.append(el('button', {
-        title: 'Desinstalar', ariaLabel: `Desinstalar ${group.name}`, onclick: (event) => { event.preventDefault(); call('removePlugin', group.uuid); },
+        title: t('Desinstalar'), ariaLabel: t('Desinstalar {0}', group.title), onclick: (event) => { event.preventDefault(); call('removePlugin', group.uuid); },
       }, icon('trash-2')));
     }
     const id = group.uuid || group.name;
     const details = el('details', { open: !closed.has(id) },
       title,
       ...(group.error ? [el('p', { className: 'error', textContent: group.error })] : []),
-      ...(group.actions.some((action) => action.anywhere) ? [el('p', { className: 'legend' }, star(), 'Funciona desde cualquier app')] : []),
+      ...(group.actions.some((action) => action.anywhere) ? [el('p', { className: 'legend' }, star(), t('Funciona desde cualquier app'))] : []),
       ...group.actions.filter((action) => action.only !== 'step').map((action) => {
         const art = el('span', {}, action.icon ? el('img', { src: action.icon, alt: '' }) : icon(action.glyph || 'puzzle'));
         if (action.tint) art.style.color = action.tint;
@@ -414,18 +427,57 @@ function filterActions() {
   $('no-results').hidden = any || !words.length;
 }
 
+// Ventana de categorías. La lista se crea al abrirla: así, al desactivar una con un filtro puesto, no salta de sitio.
+let categoryFilter = 'all';
+function renderCategories() {
+  $('category-list').replaceChildren(...state.actions.filter((group) => group.count).map((group) => {
+    const about = [t(group.count === 1 ? '{0} acción' : '{0} acciones', group.count)];
+    if (group.kind === 'program') about.push(group.installed ? t('Instalado') : t('No instalado'));
+    if (group.kind === 'plugin') about.push('Plugin');
+    const input = el('input', { type: 'checkbox', className: 'switch', role: 'switch', checked: !group.hidden });
+    input.onchange = () => {
+      call('category', group.uuid || group.name, input.checked);
+      countCategories();
+    };
+    const row = el('label', {}, logoOf(group), el('span', {}, el('strong', { textContent: group.title }), el('small', { textContent: about.join(' · ') })), input);
+    row.dataset.kind = group.kind;
+    row.dataset.installed = group.kind !== 'program' || group.installed;
+    return row;
+  }));
+  filterCategories();
+  countCategories();
+}
+
+function filterCategories() {
+  const words = plain($('category-search').value).split(/\s+/).filter(Boolean);
+  let any = false;
+  for (const row of $('category-list').children) {
+    const name = plain(row.querySelector('strong').textContent);
+    const fits = { all: true, on: row.querySelector('input').checked, installed: row.dataset.installed === 'true' }[categoryFilter] ?? row.dataset.kind === categoryFilter;
+    row.hidden = !fits || !words.every((word) => name.includes(word));
+    any ||= !row.hidden;
+  }
+  for (const button of $('category-filters').children) button.ariaPressed = String(button.dataset.filter === categoryFilter);
+  $('no-categories').hidden = any;
+}
+
+function countCategories() {
+  const all = [...$('category-list').querySelectorAll('input')];
+  $('category-count').textContent = t('{0} de {1} activadas', all.filter((input) => input.checked).length, all.length);
+}
+
 function renderPages(profile) {
   const ids = JSON.stringify(profile.pages);
   if ($('pages').dataset.ids !== ids) {
     $('pages').dataset.ids = ids;
     $('pages').replaceChildren(
       ...profile.pages.map((page) => el('button', {
-        id: `page-${page.id}`, textContent: page.name, title: 'Doble clic para renombrar',
-        onclick: () => call('show', profile.id, page.id), ondblclick: () => rename('page'),
+        id: `page-${page.id}`, textContent: page.name, title: t('Doble clic para renombrar'),
+        onclick: () => call('show', profile.id, page.id), ondblclick: renamePage,
       })),
-      el('button', { className: 'icon', title: 'Añadir página', ariaLabel: 'Añadir página', onclick: () => call('addPage') }, icon('plus')),
-      el('button', { className: 'icon', title: 'Renombrar esta página', ariaLabel: 'Renombrar esta página', onclick: () => rename('page') }, icon('pencil')),
-      ...(profile.pages.length > 1 ? [el('button', { className: 'icon', title: 'Borrar esta página', ariaLabel: 'Borrar esta página', onclick: () => call('removePage') }, icon('trash-2'))] : []),
+      el('button', { className: 'icon', title: t('Añadir página'), ariaLabel: t('Añadir página'), onclick: () => call('addPage') }, icon('plus')),
+      el('button', { className: 'icon', title: t('Renombrar esta página'), ariaLabel: t('Renombrar esta página'), onclick: renamePage }, icon('pencil')),
+      ...(profile.pages.length > 1 ? [el('button', { className: 'icon', title: t('Borrar esta página'), ariaLabel: t('Borrar esta página'), onclick: () => call('removePage') }, icon('trash-2'))] : []),
     );
   }
   const from = pill.isConnected && pill.getBoundingClientRect();
@@ -508,7 +560,7 @@ function openLibrary(open) {
 // Sin tecla elegida, la acción va al primer hueco.
 function add(action) {
   const pos = selected ?? [...cells.keys()].find((p) => !state.keys[p]);
-  if (!pos) return notify('No quedan huecos en esta página. Elige la tecla que quieras cambiar.');
+  if (!pos) return notify(t('No quedan huecos en esta página. Elige la tecla que quieras cambiar.'));
   assign(pos, action);
 }
 
@@ -518,20 +570,20 @@ async function assign(pos, action) {
   openLibrary(false);
   await call('assign', pos, action);
   pop(pos);
-  if (replaced) notify('Tecla sustituida.', true);
+  if (replaced) notify(t('Tecla sustituida.'), true);
 }
 
 async function clear(pos) {
   if (!state.keys[pos]) return;
   await call('clear', pos);
-  notify('Tecla vaciada.', true);
+  notify(t('Tecla vaciada.'), true);
 }
 
 async function paste(pos) {
   const replaced = !!state.keys[pos];
   await call('paste', pos);
   pop(pos);
-  if (replaced) notify('Tecla sustituida.', true);
+  if (replaced) notify(t('Tecla sustituida.'), true);
 }
 
 async function undo() {
@@ -562,12 +614,12 @@ function openMenu(pos, x, y) {
     return button;
   };
   $('menu').replaceChildren(
-    item(key ? 'Cambiar acción…' : 'Añadir acción…', key ? 'refresh-cw' : 'plus', false, () => openRadial(pos)),
-    item('Probar', 'play', !key, () => test(pos)),
-    item('Cambiar icono…', 'image', !key, openGallery),
-    item('Copiar', 'copy', !key, () => copy(pos), 'Ctrl+C'),
-    item('Pegar', 'clipboard', !state.canPaste, () => paste(pos), 'Ctrl+V'),
-    item('Vaciar', 'trash-2', !key, () => clear(pos), 'Supr'),
+    item(key ? t('Cambiar acción…') : t('Añadir acción…'), key ? 'refresh-cw' : 'plus', false, () => openRadial(pos)),
+    item(t('Probar'), 'play', !key, () => test(pos)),
+    item(t('Cambiar icono…'), 'image', !key, openGallery),
+    item(t('Copiar'), 'copy', !key, () => copy(pos), 'Ctrl+C'),
+    item(t('Pegar'), 'clipboard', !state.canPaste, () => paste(pos), 'Ctrl+V'),
+    item(t('Vaciar'), 'trash-2', !key, () => clear(pos), t('Supr')),
   );
   $('menu').hidePopover();
   $('menu').showPopover();
@@ -587,7 +639,7 @@ $('menu').onkeydown = (event) => {
 async function copy(pos) {
   if (!state.keys[pos]) return;
   await call('copy', pos);
-  notify('Tecla copiada.');
+  notify(t('Tecla copiada.'));
 }
 
 // ---------- Menú radial ----------
@@ -644,15 +696,15 @@ function openRadial(pos) {
     const actions = usable(group);
     const run = actions.length === 1
       ? () => place(actions[0])
-      : (from) => fillRadial(pos, group.name, actions.map((action) => ({ ...action, run: () => place(action) })), back, from);
-    return { ...group, more: actions.length > 1, run };
+      : (from) => fillRadial(pos, group.title, actions.map((action) => ({ ...action, run: () => place(action) })), back, from);
+    return { ...group, name: group.title, more: actions.length > 1, run };
   });
-  const groups = state.actions.filter((group) => usable(group).length);
+  const groups = state.actions.filter((group) => usable(group).length && !group.hidden);
   const programs = groups.filter((group) => group.folded);
-  const openPrograms = (from) => fillRadial(pos, 'Programas', entries(programs, () => openPrograms()), () => categories(), from);
-  const categories = () => fillRadial(pos, 'Añadir acción', [
+  const openPrograms = (from) => fillRadial(pos, t('Programas'), entries(programs, () => openPrograms()), () => categories(), from);
+  const categories = () => fillRadial(pos, t('Añadir acción'), [
     ...entries(groups.filter((group) => !group.folded), () => categories()),
-    ...(programs.length ? [{ name: 'Programas', glyph: 'app-window', tint: '#ff8fb1', more: true, run: openPrograms }] : []),
+    ...(programs.length ? [{ name: t('Programas'), glyph: 'app-window', tint: '#ff8fb1', more: true, run: openPrograms }] : []),
   ], null);
   $('radial').hidePopover();
   categories();
@@ -667,8 +719,8 @@ function fillRadial(pos, name, items, back, start = -Math.PI / 2) {
 
   const art = el('span', { className: 'art' });
   const label = el('strong');
-  const center = el('button', { className: 'center', role: 'menuitem', ariaLabel: back ? 'Volver' : 'Cerrar' },
-    art, label, el('small', {}, icon(back ? 'arrow-left' : 'x'), back ? 'Volver' : 'Cerrar'), el('small', { className: 'anywhere' }, star(), 'Desde cualquier app'));
+  const center = el('button', { className: 'center', role: 'menuitem', ariaLabel: back ? t('Volver') : t('Cerrar') },
+    art, label, el('small', {}, icon(back ? 'arrow-left' : 'x'), back ? t('Volver') : t('Cerrar')), el('small', { className: 'anywhere' }, star(), t('Desde cualquier app')));
   const describe = (item) => {
     art.replaceChildren(...(item ? [disc(item)] : []));
     label.textContent = item ? item.name : name;
@@ -757,14 +809,13 @@ function restyle(style) {
   $('gallery').close();
 }
 
-function rename(kind) {
-  const profile = state.profiles.find((p) => p.id === state.current.profile);
-  const target = kind === 'page' ? profile.pages.find((p) => p.id === state.current.page) : profile;
+function renamePage() {
+  const target = state.profiles.find((p) => p.id === state.current.profile).pages.find((p) => p.id === state.current.page);
   $('new-name').value = target.name;
   $('rename').returnValue = '';
   $('rename').onclose = () => {
     const name = $('new-name').value.trim();
-    if ($('rename').returnValue === 'ok' && name) call('rename', kind, name);
+    if ($('rename').returnValue === 'ok' && name) call('rename', 'page', name);
   };
   $('rename').showModal();
   $('new-name').select();
@@ -794,10 +845,10 @@ function renderEditor() {
 // ---------- Ajustes de las acciones propias ----------
 
 const MEDIA = [
-  [179, 'Reproducir / pausa'], [176, 'Pista siguiente'], [177, 'Pista anterior'],
-  [173, 'Silenciar'], [175, 'Subir volumen'], [174, 'Bajar volumen'],
+  [179, t('Reproducir / pausa')], [176, t('Pista siguiente')], [177, t('Pista anterior')],
+  [173, t('Silenciar')], [175, t('Subir volumen')], [174, t('Bajar volumen')],
 ];
-const MODIFIERS = [[17, 'ctrlKey', 'Ctrl'], [16, 'shiftKey', 'Mayús'], [18, 'altKey', 'Alt'], [91, 'metaKey', 'Win']];
+const MODIFIERS = [[17, 'ctrlKey', 'Ctrl'], [16, 'shiftKey', t('Mayús')], [18, 'altKey', 'Alt'], [91, 'metaKey', 'Win']];
 const choices = (list) => list.map(([value, textContent]) => el('option', { value, textContent }));
 
 function buildSettings(key) {
@@ -818,14 +869,19 @@ const textField = (tag, props) => (field, settings, changed) => {
 };
 
 const PICKS = {
-  sounds: { choose: 'Elegir sonido…', change: 'Cambiar sonido…', reading: 'Leyendo Soundpad…', prompt: 'Elige un sonido', empty: 'Soundpad no tiene sonidos' },
-  scenes: { choose: 'Elegir escena…', change: 'Cambiar escena…', reading: 'Leyendo OBS…', prompt: 'Elige una escena', empty: 'OBS no tiene escenas' },
-  inputs: { choose: 'Elegir fuente…', change: 'Cambiar fuente…', reading: 'Leyendo OBS…', prompt: 'Elige una fuente', empty: 'OBS no tiene fuentes de sonido' },
+  sounds: { choose: t('Elegir sonido…'), change: t('Cambiar sonido…'), reading: t('Leyendo Soundpad…'), prompt: t('Elige un sonido'), empty: t('Soundpad no tiene sonidos') },
+  scenes: { choose: t('Elegir escena…'), change: t('Cambiar escena…'), reading: t('Leyendo OBS…'), prompt: t('Elige una escena'), empty: t('OBS no tiene escenas') },
+  inputs: { choose: t('Elegir fuente…'), change: t('Cambiar fuente…'), reading: t('Leyendo OBS…'), prompt: t('Elige una fuente'), empty: t('OBS no tiene fuentes de sonido') },
+  obsSources: { choose: t('Elegir fuente…'), change: t('Cambiar fuente…'), reading: t('Leyendo OBS…'), prompt: t('La escena en emisión'), empty: t('OBS no tiene fuentes') },
+  obsItems: { choose: t('Elegir fuente…'), change: t('Cambiar fuente…'), reading: t('Leyendo OBS…'), prompt: t('Elige una fuente'), empty: t('OBS no tiene fuentes') },
+  obsFilters: { choose: t('Elegir filtro…'), change: t('Cambiar filtro…'), reading: t('Leyendo OBS…'), prompt: t('Elige un filtro'), empty: t('OBS no tiene filtros') },
+  obsProfiles: { choose: t('Elegir perfil…'), change: t('Cambiar perfil…'), reading: t('Leyendo OBS…'), prompt: t('Elige un perfil'), empty: t('OBS no tiene perfiles') },
+  obsCollections: { choose: t('Elegir colección…'), change: t('Cambiar colección…'), reading: t('Leyendo OBS…'), prompt: t('Elige una colección'), empty: t('OBS no tiene colecciones') },
 };
 function renderObs() {
   const { status } = state.obs;
   for (const node of document.querySelectorAll('.obs-status')) { // una multiacción puede tener varios
-    node.textContent = { connected: 'OBS conectado', password: state.obs.saved ? 'OBS: contraseña incorrecta' : 'OBS pide su contraseña', closed: 'OBS sin conectar' }[status];
+    node.textContent = { connected: t('OBS conectado'), password: state.obs.saved ? t('OBS: contraseña incorrecta') : t('OBS pide su contraseña'), closed: t('OBS sin conectar') }[status];
     node.className = `obs-status ${status}`;
   }
 }
@@ -843,7 +899,7 @@ const FIELDS = {
         const file = await call('pickTarget');
         if (file) { input.value = file; input.onchange(); }
       },
-    }, icon('folder'), 'Buscar archivo…');
+    }, icon('folder'), t('Buscar archivo…'));
     return [el('label', {}, field.label, input), browse];
   },
   check(field, settings, changed) {
@@ -861,16 +917,16 @@ const FIELDS = {
   pick(field, settings, changed) {
     const chosen = settings[field.key];
     const { change, choose, reading, prompt, empty } = PICKS[field.from];
-    const input = el('select', { disabled: true }, el('option', { textContent: chosen?.title || 'Ninguno' }));
+    const input = el('select', { disabled: true }, el('option', { textContent: chosen?.title || t('Ninguno') }));
     const load = el('button', {}, icon('list-music'), chosen ? change : choose);
     load.onclick = async () => {
       load.disabled = true;
       load.lastChild.textContent = reading;
       const items = await call(field.from);
       load.disabled = false;
-      load.lastChild.textContent = items ? 'Volver a leer' : 'Reintentar';
+      load.lastChild.textContent = items ? t('Volver a leer') : t('Reintentar');
       if (!items) return;
-      input.replaceChildren(...choices([['', items.length ? prompt : empty], ...items.map((s) => [s.url, s.title])]));
+      input.replaceChildren(...choices([['', items.length ? prompt : empty], ...items.map((s) => [s.url, s.label ?? s.title])]));
       input.value = settings[field.key]?.url ?? '';
       if (input.selectedIndex < 0) input.selectedIndex = 0;
       input.disabled = !items.length;
@@ -885,8 +941,8 @@ const FIELDS = {
   },
   // La conexión es la misma para todas las teclas de OBS.
   obs() {
-    const input = el('input', { type: 'password', autocomplete: 'off', placeholder: state.obs.saved ? 'Guardada' : '' });
-    const save = el('button', {}, icon('link'), 'Conectar');
+    const input = el('input', { type: 'password', autocomplete: 'off', placeholder: state.obs.saved ? t('Guardada') : '' });
+    const save = el('button', {}, icon('link'), t('Conectar'));
     const connect = async () => {
       save.disabled = true;
       // Sin escribir nada se prueba con la que ya había.
@@ -898,18 +954,18 @@ const FIELDS = {
     input.onkeydown = (event) => { if (event.key === 'Enter') connect(); };
     const box = el('details', { className: 'obs', open: state.obs.status !== 'connected' },
       el('summary', {}, el('span', { className: 'obs-status' })),
-      el('p', { textContent: 'En OBS: Herramientas > Ajustes del servidor WebSocket. Marca «Habilitar servidor WebSocket», deja el puerto 4455 y copia la contraseña de «Mostrar información de conexión».' }),
-      el('label', {}, 'Contraseña de OBS', input), save);
+      el('p', { textContent: t('En OBS: Herramientas > Ajustes del servidor WebSocket. Marca «Habilitar servidor WebSocket», deja el puerto 4455 y copia la contraseña de «Mostrar información de conexión».') }),
+      el('label', {}, t('Contraseña de OBS'), input), save);
     queueMicrotask(renderObs);
     return [box];
   },
   zone(field, settings, changed) {
     const zones = Intl.supportedValuesOf('timeZone').map((zone) => [zone, zone.replaceAll('_', ' ')]);
-    return FIELDS.select({ ...field, options: [['', 'La de este PC'], ...zones] }, settings, changed);
+    return FIELDS.select({ ...field, options: [['', t('La de este PC')], ...zones] }, settings, changed);
   },
   page(field, settings, changed) {
-    const input = el('select', {}, el('option', { value: '', textContent: 'Elige una página' }), ...choices(field.options),
-      ...state.profiles.map((p) => el('optgroup', { label: p.name },
+    const input = el('select', {}, el('option', { value: '', textContent: t('Elige una página') }), ...choices(field.options),
+      ...grouped(state.profiles).flatMap(([, list]) => list).map((p) => el('optgroup', { label: p.name },
         ...p.pages.map((page) => el('option', { value: `${p.id}/${page.id}`, textContent: page.name })))));
     input.value = settings.go || (settings.page ? `${settings.profile}/${settings.page}` : '');
     input.onchange = () => {
@@ -928,19 +984,19 @@ const FIELDS = {
       input.value = label;
       changed();
     };
-    const input = el('input', { type: 'text', readOnly: true, value: target.label || '', placeholder: 'Pulsa aquí y teclea la combinación' });
+    const input = el('input', { type: 'text', readOnly: true, value: target.label || '', placeholder: t('Pulsa aquí y teclea la combinación') });
     input.onkeydown = (event) => {
       event.preventDefault();
       if (event.repeat || MODIFIERS.some(([code]) => code === event.keyCode) || event.keyCode === 92) return;
       const mods = MODIFIERS.filter(([, flag]) => event[flag]);
       const name = event.key.length === 1 ? event.key.toUpperCase() : event.key;
       media.value = '';
-      set([...mods.map((m) => m[0]), event.keyCode], [...mods.map((m) => m[2]), name === ' ' ? 'Espacio' : name].join(' + '));
+      set([...mods.map((m) => m[0]), event.keyCode], [...mods.map((m) => m[2]), name === ' ' ? t('Espacio') : name].join(' + '));
     };
-    const media = el('select', {}, ...choices([['', 'Ninguna'], ...MEDIA]));
+    const media = el('select', {}, ...choices([['', t('Ninguna')], ...MEDIA]));
     if (target.keys?.length === 1) media.value = MEDIA.some(([code]) => code === target.keys[0]) ? target.keys[0] : '';
     media.onchange = () => set(media.value ? [Number(media.value)] : [], media.value ? media.selectedOptions[0].textContent : '');
-    return [el('label', {}, field.label, input), el('label', {}, 'O tecla multimedia', media)];
+    return [el('label', {}, field.label, input), el('label', {}, t('O tecla multimedia'), media)];
   },
   steps(field, settings, changed) {
     const steps = (settings[field.key] ||= []);
@@ -948,11 +1004,11 @@ const FIELDS = {
     const rebuild = () => { build(); changed(); };
     const build = () => list.replaceChildren(...steps.map((step, i) => el('div', { className: 'step' },
       el('header', {}, el('strong', { textContent: `${i + 1}. ${actionInfo(step.action)?.name}` }),
-        el('button', { title: 'Subir', ariaLabel: `Subir el paso ${i + 1}`, className: 'icon', disabled: !i, onclick: () => { steps.splice(i - 1, 0, ...steps.splice(i, 1)); rebuild(); } }, icon('arrow-up')),
-        el('button', { title: 'Quitar', ariaLabel: `Quitar el paso ${i + 1}`, className: 'icon', onclick: () => { steps.splice(i, 1); rebuild(); } }, icon('x'))),
+        el('button', { title: t('Subir'), ariaLabel: t('Subir el paso {0}', i + 1), className: 'icon', disabled: !i, onclick: () => { steps.splice(i - 1, 0, ...steps.splice(i, 1)); rebuild(); } }, icon('arrow-up')),
+        el('button', { title: t('Quitar'), ariaLabel: t('Quitar el paso {0}', i + 1), className: 'icon', onclick: () => { steps.splice(i, 1); rebuild(); } }, icon('x'))),
       ...buildFields(step.action, step.settings, changed))));
-    const available = state.actions.flatMap((g) => g.actions).filter((a) => a.step !== false && !a.uuid.includes('.'));
-    const add = el('select', {}, ...choices([['', 'Añadir un paso…'], ...available.map((a) => [a.uuid, a.name])]));
+    const available = state.actions.filter((g) => !g.hidden).flatMap((g) => g.actions).filter((a) => a.step !== false && !a.uuid.includes('.'));
+    const add = el('select', {}, ...choices([['', t('Añadir un paso…')], ...available.map((a) => [a.uuid, a.name])]));
     add.onchange = () => { steps.push({ action: add.value, settings: {}, state: 0 }); add.value = ''; rebuild(); };
     build();
     return [el('strong', {}, field.label), list, add];
@@ -971,7 +1027,7 @@ async function openInspector() {
   view.setAttribute('src', panel.url);
   view.addEventListener('dom-ready', () => {
     view.executeJavaScript(`connectElgatoStreamDeckSocket(...${JSON.stringify(panel.args)})`)
-      .catch(() => notify('El panel de ajustes del plugin no se pudo iniciar.'));
+      .catch(() => notify(t('El panel de ajustes del plugin no se pudo iniciar.')));
   }, { once: true });
   $('plugin-settings').append(view);
 }
@@ -996,12 +1052,28 @@ $('toast').onpointerleave = hideToastSoon;
 
 $('profile').onchange = () => call('show', $('profile').value, null);
 $('autostart').onchange = () => call('autostart', $('autostart').checked);
+$('open-settings').onclick = () => $('app-settings').showModal();
+for (const button of document.querySelectorAll('[data-link]')) button.onclick = () => call('link', button.dataset.link);
+$('open-categories').onclick = () => {
+  $('category-search').value = '';
+  categoryFilter = 'all';
+  renderCategories();
+  $('categories').showModal();
+};
+$('category-search').oninput = filterCategories;
+for (const button of $('category-filters').children) {
+  button.onclick = () => {
+    categoryFilter = button.dataset.filter;
+    filterCategories();
+  };
+}
+$('language').onchange = () => call('language', $('language').value);
 $('screen-off').onchange = () => call('screenOff', $('screen-off').value);
 
 $('profile-options').onclick = async () => {
   const running = (await call('runningApps')).map((name) => [name, name]);
-  $('running').replaceChildren(...choices([['', 'Añadir un programa abierto…'], ...running]));
-  $('templates').replaceChildren(...choices([['', 'Crear un perfil ya hecho…'], ...state.templates.map(({ id, name }) => [id, name])]));
+  $('running').replaceChildren(...choices([['', t('Añadir un programa abierto…')], ...running]));
+  $('templates').replaceChildren(...choices([['', t('Crear un perfil ya hecho…')], ...state.templates.map(({ id, name }) => [id, name])]));
   $('profile-dialog').showModal();
 };
 $('running').onchange = () => {
@@ -1013,11 +1085,17 @@ $('templates').onchange = () => {
   $('profile-dialog').close();
   call('addTemplate', $('templates').value);
 };
+$('profile-title').onchange = () => {
+  const name = $('profile-title').value.trim();
+  if (name) call('rename', 'profile', name);
+  else $('profile-title').value = state.profiles.find((p) => p.id === state.current.profile).name;
+};
 $('animate').onchange = () => call('animate', $('animate').checked);
 $('follow').onchange = () => call('follow', $('follow').checked);
+$('home').onchange = () => call('home', state.fixed);
+$('fixed').onchange = () => call('home', $('fixed').checked);
 $('profile-app').onchange = () => call('profileApp', $('profile-app').value);
 for (const [id, run] of Object.entries({
-  'rename-profile': () => rename('profile'),
   'add-profile': () => call('addProfile'),
   'duplicate-profile': () => call('duplicateProfile'),
   'remove-profile': () => call('removeProfile'),
@@ -1088,14 +1166,14 @@ function sound({ url, volume, stop, alarm }) {
   audio.onended = () => playing.delete(audio);
   playing.add(audio);
   audio.play().catch(() => {
-    if (playing.delete(audio)) notify('Ese audio no se puede reproducir.');
+    if (playing.delete(audio)) notify(t('Ese audio no se puede reproducir.'));
   });
 }
 
 for (const [id, action] of [['minimize', 'minimize'], ['maximize', 'maximize'], ['close-window', 'close']]) $(id).onclick = () => call(action);
 deck.on('maximized', (maximized) => {
   $('maximize').replaceChildren(icon(maximized ? 'copy' : 'square'));
-  $('maximize').title = $('maximize').ariaLabel = maximized ? 'Restaurar' : 'Maximizar';
+  $('maximize').title = $('maximize').ariaLabel = maximized ? t('Restaurar') : t('Maximizar');
 });
 
 // ---------- Móvil ----------
@@ -1107,8 +1185,8 @@ function renderRemote() {
   if (!on) return;
   $('remote-qr').src = qr;
   $('remote-url').value = url;
-  const phones = state.devices.filter((name) => name === 'Móvil').length;
-  $('remote-status').textContent = phones ? `${phones} ${phones === 1 ? 'móvil conectado' : 'móviles conectados'}` : 'Esperando al móvil…';
+  const phones = state.devices.filter((name) => name === t('Móvil')).length;
+  $('remote-status').textContent = phones ? `${phones} ${phones === 1 ? t('móvil conectado') : t('móviles conectados')}` : t('Esperando al móvil…');
 }
 $('open-remote').onclick = () => $('remote').showModal();
 $('remote-on').onchange = () => call('remote', $('remote-on').checked);
@@ -1189,7 +1267,7 @@ $('icon-file').onchange = async () => {
   const strip = await toStrip(file).catch(() => null);
   if (strip) return call('edit', pos, { ...strip, style: { glyph: undefined } });
   const bitmap = await createImageBitmap(file).catch(() => null);
-  if (!bitmap) return notify('Esa imagen no se puede abrir.');
+  if (!bitmap) return notify(t('Esa imagen no se puede abrir.'));
   // Se guarda ya recortada al tamaño de la tecla, no la foto entera.
   const canvas = el('canvas', { width: SIZE, height: SIZE });
   drawCover(canvas.getContext('2d'), bitmap, bitmap.width, bitmap.height, 0);

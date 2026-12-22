@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="{{lang}}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
@@ -33,12 +33,12 @@
 </head>
 <body>
   <header>
-    <select id="profile" aria-label="Perfil"></select>
-    <select id="page" aria-label="Página"></select>
-    <button id="full" aria-label="Pantalla completa">⛶</button>
+    <select id="profile" aria-label="{{Perfil}}"></select>
+    <select id="page" aria-label="{{Página}}"></select>
+    <button id="full" aria-label="{{Pantalla completa}}">⛶</button>
   </header>
   <div id="deck"></div>
-  <div id="message" role="status">Conectando…</div>
+  <div id="message" role="status">{{Conectando…}}</div>
   <script>
     const $ = (id) => document.getElementById(id);
     const token = location.hash.slice(1) || localStorage.token || '';
@@ -50,7 +50,7 @@
     const send = (message) => { if (socket?.readyState === 1) socket.send(JSON.stringify(message)); };
 
     function connect() {
-      if (!token) return say('Abre esta página con el código QR de la app del PC.');
+      if (!token) return say('{{Abre esta página con el código QR de la app del PC.}}');
       socket = new WebSocket(`ws://${location.host}/ws`);
       socket.binaryType = 'arraybuffer';
       socket.onopen = () => { wait = 500; send({ token }); };
@@ -58,9 +58,9 @@
       socket.onclose = ({ code }) => {
         if (code === 4001) {
           delete localStorage.token;
-          return say('Este enlace ya no vale. Escanea otra vez el código QR de la app del PC.');
+          return say('{{Este enlace ya no vale. Escanea otra vez el código QR de la app del PC.}}');
         }
-        say('Sin conexión con el PC. Reintentando…');
+        say('{{Sin conexión con el PC. Reintentando…}}');
         setTimeout(connect, wait);
         wait = Math.min(wait * 2, 5000);
       };
@@ -73,11 +73,17 @@
       const wanted = `${state.cols}x${state.rows}`;
       if (wanted !== grid) build(wanted);
       const option = (item, current) => new Option(item.name, item.id, false, item.id === current);
-      $('profile').replaceChildren(...state.profiles.map((p) => option(p, state.profile)));
+      $('profile').replaceChildren(...[['{{Mis perfiles}}', false], ['{{Perfiles ya hechos}}', true]].flatMap(([label, preset]) => {
+        const list = state.profiles.filter((p) => p.preset === preset);
+        if (!list.length) return [];
+        const group = Object.assign(document.createElement('optgroup'), { label });
+        group.append(...list.map((p) => option(p, state.profile)));
+        return [group];
+      }));
       const { pages } = state.profiles.find((p) => p.id === state.profile);
       $('page').replaceChildren(...pages.map((p) => option(p, state.page)));
       $('page').hidden = pages.length < 2;
-      for (const [pos, { box }] of keys) box.setAttribute('aria-label', state.names[pos] || 'Tecla vacía');
+      for (const [pos, { box }] of keys) box.setAttribute('aria-label', state.names[pos] || '{{Tecla vacía}}');
       resize();
     }
 

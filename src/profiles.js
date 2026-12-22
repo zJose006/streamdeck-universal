@@ -2,10 +2,11 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { randomUUID } = require('node:crypto');
+const { t } = require('./ui/i18n');
 
 const newKey = (action, settings = {}) => ({ id: randomUUID(), action, settings, state: 0 });
 const newPage = (name) => ({ id: randomUUID(), name, keys: {} });
-const newProfile = (name) => ({ id: randomUUID(), name, pages: [newPage('Página 1')] });
+const newProfile = (name) => ({ id: randomUUID(), name, pages: [newPage(t('Página {0}', 1))] });
 
 // Stream Deck nombra la carpeta de cada página con su UUID en base32hex, sin usar la letra U.
 const pageFolder = (uuid) => {
@@ -21,13 +22,13 @@ const pageFolder = (uuid) => {
 // `dir` es un .streamDeckProfile ya descomprimido.
 const importProfile = (dir, plugin) => {
   const folder = fs.readdirSync(dir).find((f) => f.endsWith('.sdProfile'));
-  if (!folder) throw new Error('El archivo no contiene ningún perfil');
+  if (!folder) throw new Error(t('El archivo no contiene ningún perfil'));
   const root = path.join(dir, folder);
   const read = (...p) => JSON.parse(fs.readFileSync(path.join(root, ...p, 'manifest.json'), 'utf8'));
   const manifest = read();
   const pages = manifest.Pages.Pages.map((uuid, i) => {
     const page = read('Profiles', pageFolder(uuid));
-    const result = newPage(page.Name || `Página ${i + 1}`);
+    const result = newPage(page.Name || t('Página {0}', i + 1));
     for (const controller of page.Controllers || []) {
       if (controller.Type !== 'Keypad') continue;
       for (const [pos, a] of Object.entries(controller.Actions || {})) {
@@ -56,7 +57,7 @@ const cloneKey = (key, ids = new Map()) => {
 };
 
 const cloneProfile = (source, name) => {
-  if (!Array.isArray(source?.pages) || !source.pages.length) throw new Error('El archivo no contiene un perfil válido');
+  if (!Array.isArray(source?.pages) || !source.pages.length) throw new Error(t('El archivo no contiene un perfil válido'));
   const id = randomUUID();
   const ids = new Map([[source.id, id], ...source.pages.map((page) => [page.id, randomUUID()])]);
   const pages = source.pages.map((page) => ({

@@ -1,14 +1,15 @@
 // Estado de Spotify y Discord aunque estén en segundo plano. El trabajo lo hace apps.ps1, que sigue abierto.
 const path = require('node:path');
+const { t } = require('./ui/i18n');
 const { spawn } = require('node:child_process');
 const { createInterface } = require('node:readline');
 
 const NAMES = { spotify: 'Spotify', discord: 'Discord' };
 const ERRORS = {
-  closed: (name) => `${name} no está abierto o no ha sonado nada todavía`,
-  hidden: (name) => `Abre la ventana de ${name}; puede quedarse detrás de otras`,
-  liked: () => 'Ya está en Canciones que te gustan. Para quitarla, pulsa con Spotify delante',
-  rejected: (name) => `${name} no ha aceptado el cambio`,
+  closed: (name) => t('{0} no está abierto o no ha sonado nada todavía', name),
+  hidden: (name) => t('Abre la ventana de {0}; puede quedarse detrás de otras', name),
+  liked: () => t('Ya está en Canciones que te gustan. Para quitarla, pulsa con Spotify delante'),
+  rejected: (name) => t('{0} no ha aceptado el cambio', name),
 };
 
 const state = {}; // app -> { open, ... }, según apps.ps1
@@ -19,7 +20,7 @@ let onChange = () => {};
 function fail(id, message) {
   const request = pending.get(id);
   pending.delete(id);
-  const text = ERRORS[message]?.(NAMES[request.app]) || `No se pudo controlar ${NAMES[request.app]}`;
+  const text = ERRORS[message]?.(NAMES[request.app]) || t('No se pudo controlar {0}', NAMES[request.app]);
   if (!ERRORS[message]) console.error('apps:', message);
   request.reject(new Error(text));
 }
