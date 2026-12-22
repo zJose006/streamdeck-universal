@@ -465,6 +465,13 @@ function filterCategories() {
   $('no-categories').hidden = any;
 }
 
+// Categorías y plugins comparten vista: cuadrícula o lista.
+function setView(view) {
+  localStorage.view = view;
+  for (const dialog of document.querySelectorAll('.browser')) dialog.dataset.view = view;
+  for (const button of document.querySelectorAll('.view button')) button.ariaPressed = String(button.dataset.view === view);
+}
+
 // Buscador de plugins. La lista llega entera una vez y se filtra aquí.
 const STORE_ROWS = 50;
 let store = [];
@@ -500,7 +507,9 @@ function renderStore() {
     };
     const about = [p.owner, `★ ${p.stars}`, new Date(p.updated).toLocaleDateString(document.documentElement.lang, { month: 'short', year: 'numeric' })];
     if (p.installed) about.push(t('Instalado'));
-    return el('article', {},
+    const letter = el('span', { className: 'letter', textContent: p.name[0].toUpperCase(), ariaHidden: 'true' });
+    letter.style.setProperty('--hue', [...p.name].reduce((sum, c) => sum + c.charCodeAt(0), 0) * 47 % 360);
+    return el('article', {}, letter,
       el('div', {}, el('strong', { textContent: p.name }), el('small', { textContent: about.join(' · ') }), el('p', { textContent: p.about })),
       el('button', { className: 'icon', title: t('Ver en GitHub'), ariaLabel: t('Ver {0} en GitHub', p.name), onclick: () => call('openRepo', p.repo) }, icon('globe')),
       install);
@@ -1109,6 +1118,8 @@ $('open-categories').onclick = () => {
 };
 $('category-search').oninput = filterCategories;
 $('open-store').onclick = openStore;
+for (const button of document.querySelectorAll('.view button')) button.onclick = () => setView(button.dataset.view);
+setView(localStorage.view === 'list' ? 'list' : 'grid');
 $('store-search').oninput = renderStore;
 for (const button of $('category-filters').children) {
   button.onclick = () => {

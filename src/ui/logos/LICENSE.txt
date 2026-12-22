@@ -1,0 +1,31 @@
+Program logos. The names and logos are trademarks of their owners; they are shown
+only to identify the program each key controls, and imply no affiliation.
+
+The drawings come from these collections:
+
+- gilbarbara/logos (CC0 1.0): aftereffects, blender, browser, discord, figma, illustrator,
+  intellij, notion, obsidian, photoshop, premiere, slack, spotify, teams, telegram, whatsapp, zoom
+- Simple Icons (CC0 1.0), recoloured: audacity, blockbench, obs, resolve, terminal, vlc
+- Devicon (MIT), Copyright (c) 2015 konpa: vscode
+- Skill Icons (MIT), Copyright (c) 2022 tandpfun: roblox
+- vscode-icons (MIT), Copyright The vscode-icons Contributors: excel, krita, powerpoint, word
+
+MIT License
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

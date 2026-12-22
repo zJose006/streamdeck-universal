@@ -166,6 +166,7 @@ const GESTURES = {
   }),
   tag: (t) => ({ all: { turn: sway(t, 2) * 0.45, at: [7.5, 7.5] } }),
   'list-ordered': (t) => trace(t, [0, 1, 2]),
+  list: (t) => trace(t, [3, 4, 5]),
   search: (t) => ({ all: { x: Math.sin(t * PI * 2) * 3 * hold(t), y: (1 - Math.cos(t * PI * 2)) * -1.6 * hold(t) } }),
   'zoom-in': (t) => ({ all: { ...both(1 + hump(t) * 0.3), at: [11, 11] } }),
   'zoom-out': (t) => ({ all: { ...both(1 - hump(t) * 0.35), at: [11, 11] } }),

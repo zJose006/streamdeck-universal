@@ -238,7 +238,7 @@ class Elgato extends Screen {
 
 // ---------- Todas a la vez ----------
 
-const DEFAULT = GRID_15.layout;
+const DEFAULT = { cols: 6, rows: 3, side: false }; // hasta que se conecta el primer aparato
 class Devices extends EventEmitter {
   constructor(decode) {
     super();

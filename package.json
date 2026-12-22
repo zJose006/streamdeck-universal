@@ -1,7 +1,7 @@
 {
   "name": "streamdeck-universal",
   "productName": "StreamDeck Universal",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "private": true,
   "description": "Aplicación para Windows que da vida a los paneles de teclas con pantalla tipo Stream Deck de otras marcas",
   "main": "src/main.js",

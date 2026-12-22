@@ -134,6 +134,7 @@ La tecla **Emitir**, y detener una grabación, piden un segundo toque antes de 2
 - El protocolo USB se escribió a partir de lo documentado en [mirajazz](https://github.com/4ndv/mirajazz) y [opendeck-akp153](https://github.com/4ndv/opendeck-akp153).
 - Los Stream Deck de Elgato usan [@elgato-stream-deck/node](https://github.com/Julusian/node-elgato-stream-deck) (MIT).
 - Los iconos son de [Lucide](https://lucide.dev) (ISC, en `src/ui/ICONS-LICENSE.txt`).
+- Los logos de programas son de [gilbarbara/logos](https://github.com/gilbarbara/logos), [Simple Icons](https://simpleicons.org), [Devicon](https://devicon.dev), [Skill Icons](https://github.com/tandpfun/skill-icons) y [vscode-icons](https://github.com/vscode-icons/vscode-icons) (CC0 y MIT, en `src/ui/logos/LICENSE.txt`). Son marcas de sus dueños.
 - Hecha con [Electron](https://www.electronjs.org) y con ayuda de Claude Code.
 
 ## Licencia

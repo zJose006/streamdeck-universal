@@ -53,6 +53,7 @@ test('los modelos nuevos avisan al soltar; en los viejos se suelta solo', async 
 
 test('varios aparatos a la vez: rejilla común y cada uno con su formato', async () => {
   const all = new Devices();
+  assert.deepEqual(all.layout, { cols: 6, rows: 3, side: false }); // sin ninguno, seis teclas iguales por fila
   const [msd, small, big] = [open('0b00:1000'), open('0300:3002'), open('0300:3010')];
   all.add('a', small);
   assert.deepEqual(all.layout, { cols: 3, rows: 2, side: false });

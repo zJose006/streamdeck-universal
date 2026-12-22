@@ -136,6 +136,7 @@ The **Go live** key, and stopping a recording, ask for a second press within 2 s
 - The USB protocol was written from what is documented in [mirajazz](https://github.com/4ndv/mirajazz) and [opendeck-akp153](https://github.com/4ndv/opendeck-akp153).
 - Elgato Stream Decks use [@elgato-stream-deck/node](https://github.com/Julusian/node-elgato-stream-deck) (MIT).
 - Icons are from [Lucide](https://lucide.dev) (ISC, in `src/ui/ICONS-LICENSE.txt`).
+- Program logos are from [gilbarbara/logos](https://github.com/gilbarbara/logos), [Simple Icons](https://simpleicons.org), [Devicon](https://devicon.dev), [Skill Icons](https://github.com/tandpfun/skill-icons) and [vscode-icons](https://github.com/vscode-icons/vscode-icons) (CC0 and MIT, in `src/ui/logos/LICENSE.txt`). They are trademarks of their owners.
 - Made with [Electron](https://www.electronjs.org) and with help from Claude Code.
 
 ## License

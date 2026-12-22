@@ -245,14 +245,32 @@ function keyGlyph(key) {
   if (key.icon || !action) return {};
   // Etiqueta de un perfil: el icono de su programa, o el genérico si no se encuentra.
   if (key.action === 'label' && key.settings.app) {
-    const own = programIcon(exeFor(profile()));
+    const own = profileIcon(profile());
     return own ? { badge: own } : { glyph: key.settings.app, tint };
   }
   if (action.bare) return {};
   const target = key.action === 'page' && key.settings.profile !== profile().id && config.profiles.find((p) => p.id === key.settings.profile);
-  const badge = programIcon(key.action === 'open' ? key.settings.target
-    : key.action === 'soundpad' ? installed('Soundpad') : target && (exeFor(target) || installed({ 'obs64.exe': 'OBS', 'soundpad.exe': 'Soundpad' }[target.app])));
+  const badge = target ? profileIcon(target) : programIcon(key.action === 'open' ? key.settings.target : key.action === 'soundpad' && installed('Soundpad'));
   return badge ? { badge } : { glyph: iconOf(action, key.settings), tint };
+}
+
+// Logo incluido en la app, para quien no tenga el programa o lo tenga en otra carpeta. `id` es el de TEMPLATES, u «obs».
+const logos = new Map();
+function logo(id) {
+  if (!logos.has(id)) {
+    const file = path.join(__dirname, 'ui', 'logos', `${id}.svg`);
+    logos.set(id, fs.existsSync(file) ? `data:image/svg+xml;base64,${fs.readFileSync(file, 'base64')}` : null);
+  }
+  return logos.get(id);
+}
+
+// Icono del programa al que está ligado un perfil.
+function profileIcon(p) {
+  const apps = appsOf(p);
+  const program = apps.includes('obs64.exe') ? 'OBS' : apps.includes('soundpad.exe') ? 'Soundpad' : null;
+  if (program) return programIcon(installed(program)) || logo(program.toLowerCase());
+  const id = Object.keys(TEMPLATES).find((key) => TEMPLATES[key].apps.some((name) => apps.includes(name)));
+  return programIcon(exeFor(p) || (id && exeOf(id))) || (id ? logo(id) : null);
 }
 
 const programIcons = new Map(); // ruta -> imagen, o null si no tiene
@@ -322,7 +340,7 @@ const shown = (fields) => fields?.map((field) => ({
 function presetGroup(id) {
   const { name, icon, tint, note } = TEMPLATES[id];
   return {
-    name, title: t(name), note: note && t(note), glyph: icon, tint, icon: programIcon(exeOf(id)) || undefined, folded: true, kind: 'program', installed: isInstalled(id),
+    name, title: t(name), note: note && t(note), glyph: icon, tint, icon: programIcon(exeOf(id)) || logo(id) || undefined, folded: true, kind: 'program', installed: isInstalled(id),
     actions: presets(id).map(({ id: uuid, key }) => {
       const action = actions[key.action];
       const shortcut = key.action === 'hotkey';
@@ -338,7 +356,7 @@ function presetGroup(id) {
 
 function pushState() {
   const groups = Object.entries(Object.groupBy(Object.keys(actions), (id) => actions[id].group)).map(([name, ids]) => ({
-    name, title: t(name), kind: PROGRAMS.includes(name) ? 'program' : 'app', installed: !!installed(name), glyph: GROUP_ICONS[name], icon: programIcon(installed(name)) || undefined, tint: TINTS[name], actions: ids.map((uuid) => ({ uuid, ...actions[uuid] })).map((a) => (
+    name, title: t(name), kind: PROGRAMS.includes(name) ? 'program' : 'app', installed: !!installed(name), glyph: GROUP_ICONS[name], icon: programIcon(installed(name)) || logo(name.toLowerCase()) || undefined, tint: TINTS[name], actions: ids.map((uuid) => ({ uuid, ...actions[uuid] })).map((a) => (
       { uuid: a.uuid, name: t(a.name), tooltip: a.tooltip && t(a.tooltip), fields: shown(a.fields), step: a.step, only: a.only, glyph: iconOf(a, {}), icon: a.uuid === 'soundpad' && programIcon(installed('Soundpad')) || undefined, tint: TINTS[name] })),
   }));
   for (const p of plugins.list.values()) {

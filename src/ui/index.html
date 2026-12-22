@@ -114,16 +114,28 @@
     </div>
     <form method="dialog"><button>Cerrar</button></form>
   </dialog>
-  <dialog id="store" aria-labelledby="store-title">
-    <h2 id="store-title">Buscar plugins</h2>
+  <dialog id="store" class="browser" aria-labelledby="store-title">
+    <header>
+      <h2 id="store-title">Buscar plugins</h2>
+      <div class="view" role="group" aria-label="Vista">
+        <button data-view="grid" class="icon" title="Cuadrícula" aria-label="Cuadrícula"><i data-icon="layout-grid"></i></button>
+        <button data-view="list" class="icon" title="Lista" aria-label="Lista"><i data-icon="list"></i></button>
+      </div>
+    </header>
     <input id="store-search" type="search" placeholder="Buscar por nombre, autor o descripción" aria-label="Buscar por nombre, autor o descripción">
     <p id="store-status" role="status"></p>
     <div id="store-list"></div>
     <p>Plugins de Stream Deck que sus autores publican en GitHub. Son programas de terceros que nadie ha revisado, y algunos pueden no funcionar aquí.</p>
     <form method="dialog"><button>Cerrar</button></form>
   </dialog>
-  <dialog id="categories" aria-labelledby="categories-title">
-    <h2 id="categories-title">Categorías</h2>
+  <dialog id="categories" class="browser" aria-labelledby="categories-title">
+    <header>
+      <h2 id="categories-title">Categorías</h2>
+      <div class="view" role="group" aria-label="Vista">
+        <button data-view="grid" class="icon" title="Cuadrícula" aria-label="Cuadrícula"><i data-icon="layout-grid"></i></button>
+        <button data-view="list" class="icon" title="Lista" aria-label="Lista"><i data-icon="list"></i></button>
+      </div>
+    </header>
     <input id="category-search" type="search" placeholder="Buscar una categoría o programa" aria-label="Buscar una categoría o programa">
     <div id="category-filters" role="group" aria-label="Filtrar">
       <button data-filter="all">Todas</button>

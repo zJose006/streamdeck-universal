@@ -273,6 +273,7 @@ const EN = {
   'Este plugin no es para Windows.': 'This plugin is not for Windows.',
   'Compatible con Chrome, Edge, Brave, Firefox, Opera y Vivaldi': 'Works with Chrome, Edge, Brave, Firefox, Opera and Vivaldi',
   'Descargado de github.com/{0}. Nadie lo ha revisado.': 'Downloaded from github.com/{0}. Nobody has reviewed it.',
+  Vista: 'View', Cuadrícula: 'Grid', Lista: 'List',
   'Buscar plugins…': 'Find plugins…',
   'Buscar plugins': 'Find plugins',
   'Buscar por nombre, autor o descripción': 'Search by name, author or description',
