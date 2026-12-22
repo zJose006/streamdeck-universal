@@ -1,0 +1,28 @@
+name: Mi panel funciona o no funciona
+description: Ayuda a completar la lista de aparatos compatibles
+body:
+  - type: input
+    id: panel
+    attributes:
+      label: Marca y modelo del panel
+    validations:
+      required: true
+  - type: input
+    id: usb
+    attributes:
+      label: Identificador USB
+      description: Administrador de dispositivos > el panel > Propiedades > Detalles > Id. de hardware. Copia solo VID y PID.
+      placeholder: VID_0B00&PID_1000
+  - type: checkboxes
+    id: funciona
+    attributes:
+      label: Qué funciona
+      options:
+        - label: La app lo reconoce
+        - label: Las imágenes salen derechas y en su tecla
+        - label: Cada tecla hace lo suyo
+        - label: Mantener pulsado
+  - type: textarea
+    id: notas
+    attributes:
+      label: Algo más que contar

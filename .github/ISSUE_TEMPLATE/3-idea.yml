@@ -1,0 +1,11 @@
+name: Idea u opinión
+description: Propón una mejora o cuenta qué te parece la app
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: Tu idea u opinión
+      description: Si es una mejora, cuenta para qué la usarías.
+    validations:
+      required: true

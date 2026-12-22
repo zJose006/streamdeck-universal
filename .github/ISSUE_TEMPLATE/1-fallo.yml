@@ -1,0 +1,25 @@
+name: Algo no funciona
+description: Cuenta un fallo de la app
+labels: [bug]
+body:
+  - type: textarea
+    id: que-pasa
+    attributes:
+      label: Qué pasa
+      description: Qué hiciste, qué esperabas y qué ocurrió. No incluyas contraseñas ni el enlace del móvil.
+    validations:
+      required: true
+  - type: input
+    id: panel
+    attributes:
+      label: Marca y modelo del panel
+      placeholder: Mars Gaming MSD-ONE, o «solo móvil»
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Versión de la app y de Windows
+      placeholder: 0.1.0, Windows 11
+    validations:
+      required: true

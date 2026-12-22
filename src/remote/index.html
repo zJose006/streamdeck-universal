@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#141518">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>StreamDeck Universal</title>
+  <link rel="icon" href="icon.png">
+  <link rel="manifest" href="app.webmanifest">
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; }
+    body {
+      display: flex; flex-direction: column; gap: 10px; background: #141518; color: #eceef2; font: 16px system-ui, sans-serif;
+      padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+      user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+    }
+    header { display: flex; gap: 8px; }
+    select, button { min-height: 44px; border: 1px solid #3a3e47; border-radius: 10px; background: #24272d; color: inherit; font: inherit; padding: 0 12px; }
+    select { flex: 1; min-width: 0; }
+    #deck { flex: 1; min-height: 0; display: grid; place-content: center; gap: var(--gap); --gap: 8px; touch-action: none; }
+    .key { width: var(--size); height: var(--size); border-radius: 14%; background: #000; overflow: hidden; transition: transform 90ms ease-out; }
+    .key img { display: block; width: 100%; height: 100%; pointer-events: none; }
+    .key img:not([src]) { visibility: hidden; }
+    .key.down { transform: scale(0.92); outline: 2px solid #ff7452; }
+    .blank .key img { opacity: 0; }
+    #message { position: fixed; inset: 0; display: grid; place-content: center; gap: 14px; padding: 32px; text-align: center; background: #141518; line-height: 1.5; }
+    #message[hidden] { display: none; }
+    @media (orientation: landscape) and (max-height: 480px) { body { flex-direction: row; } header { flex-direction: column; width: 130px; order: 1; } select { flex: none; } }
+    @media (prefers-reduced-motion: reduce) { .key { transition: none; } }
+  </style>
+</head>
+<body>
+  <header>
+    <select id="profile" aria-label="Perfil"></select>
+    <select id="page" aria-label="Página"></select>
+    <button id="full" aria-label="Pantalla completa">⛶</button>
+  </header>
+  <div id="deck"></div>
+  <div id="message" role="status">Conectando…</div>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const token = location.hash.slice(1) || localStorage.token || '';
+    if (token) localStorage.token = token; // para abrirla desde el icono de la pantalla de inicio
+    const keys = new Map(); // "col,fila" -> { box, image }
+    let socket, state, grid = '', wait = 500;
+
+    const say = (text) => { $('message').textContent = text; $('message').hidden = !text; };
+    const send = (message) => { if (socket?.readyState === 1) socket.send(JSON.stringify(message)); };
+
+    function connect() {
+      if (!token) return say('Abre esta página con el código QR de la app del PC.');
+      socket = new WebSocket(`ws://${location.host}/ws`);
+      socket.binaryType = 'arraybuffer';
+      socket.onopen = () => { wait = 500; send({ token }); };
+      socket.onmessage = ({ data }) => (typeof data === 'string' ? update(JSON.parse(data)) : show(data));
+      socket.onclose = ({ code }) => {
+        if (code === 4001) {
+          delete localStorage.token;
+          return say('Este enlace ya no vale. Escanea otra vez el código QR de la app del PC.');
+        }
+        say('Sin conexión con el PC. Reintentando…');
+        setTimeout(connect, wait);
+        wait = Math.min(wait * 2, 5000);
+      };
+    }
+
+    function update(message) {
+      if ('blank' in message) return document.body.classList.toggle('blank', message.blank);
+      state = message;
+      say('');
+      const wanted = `${state.cols}x${state.rows}`;
+      if (wanted !== grid) build(wanted);
+      const option = (item, current) => new Option(item.name, item.id, false, item.id === current);
+      $('profile').replaceChildren(...state.profiles.map((p) => option(p, state.profile)));
+      const { pages } = state.profiles.find((p) => p.id === state.profile);
+      $('page').replaceChildren(...pages.map((p) => option(p, state.page)));
+      $('page').hidden = pages.length < 2;
+      for (const [pos, { box }] of keys) box.setAttribute('aria-label', state.names[pos] || 'Tecla vacía');
+      resize();
+    }
+
+    // En vertical la rejilla se gira para que las teclas sean más grandes.
+    const upright = () => innerHeight > innerWidth && state.cols > state.rows;
+    function build(wanted) {
+      grid = wanted;
+      keys.clear();
+      $('deck').replaceChildren();
+      for (let row = 0; row < state.rows; row++) {
+        for (let col = 0; col < state.cols; col++) {
+          const box = document.createElement('div');
+          const image = document.createElement('img');
+          box.className = 'key';
+          box.setAttribute('role', 'button');
+          image.alt = '';
+          box.append(image);
+          keys.set(`${col},${row}`, { box, image });
+          $('deck').append(box);
+        }
+      }
+    }
+    function resize() {
+      if (!state) return;
+      // Las teclas siguen en orden de lectura: solo cambia cuántas van por fila.
+      const cols = upright() ? state.rows : state.cols;
+      const rows = upright() ? state.cols : state.rows;
+      const { clientWidth: w, clientHeight: h } = $('deck');
+      const size = Math.floor(Math.min((w - 8 * (cols - 1)) / cols, (h - 8 * (rows - 1)) / rows));
+      $('deck').style.setProperty('--size', `${size}px`);
+      $('deck').style.gridTemplateColumns = `repeat(${cols}, ${size}px)`;
+    }
+
+    function show(data) {
+      const [col, row] = new Uint8Array(data, 0, 2);
+      const image = keys.get(`${col},${row}`)?.image;
+      if (!image) return;
+      const url = URL.createObjectURL(new Blob([data.slice(2)], { type: 'image/jpeg' }));
+      const old = image.src;
+      image.onload = image.onerror = () => { if (old) URL.revokeObjectURL(old); };
+      image.src = url;
+    }
+
+    // Varios dedos a la vez, cada uno con su tecla. Soltar cuenta aunque el dedo se haya movido fuera.
+    const fingers = new Map();
+    $('deck').addEventListener('pointerdown', (event) => {
+      const found = [...keys].find(([, { box }]) => box === event.target.closest('.key'));
+      if (!found) return;
+      event.preventDefault();
+      event.target.setPointerCapture(event.pointerId);
+      fingers.set(event.pointerId, found);
+      found[1].box.classList.add('down');
+      navigator.vibrate?.(12);
+      send({ pos: found[0], down: true });
+    });
+    const lift = (event) => {
+      const found = fingers.get(event.pointerId);
+      if (!found) return;
+      fingers.delete(event.pointerId);
+      found[1].box.classList.remove('down');
+      send({ pos: found[0], down: false });
+    };
+    $('deck').addEventListener('pointerup', lift);
+    $('deck').addEventListener('pointercancel', lift);
+    addEventListener('contextmenu', (event) => event.preventDefault());
+
+    $('profile').onchange = () => send({ profile: $('profile').value });
+    $('page').onchange = () => send({ profile: state.profile, page: $('page').value });
+    $('full').onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen());
+    addEventListener('resize', resize);
+    addEventListener('visibilitychange', () => { if (!document.hidden && socket?.readyState === 3) wait = 500; });
+    connect();
+  </script>
+</body>
+</html>

@@ -1,0 +1,48 @@
+{
+  "name": "streamdeck-universal",
+  "productName": "StreamDeck Universal",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Aplicación para Windows que da vida a los paneles de teclas con pantalla tipo Stream Deck de otras marcas",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test",
+    "dist": "electron-builder --win --publish never"
+  },
+  "dependencies": {
+    "@elgato-stream-deck/node": "^7.9.0",
+    "koffi": "^3.5.1",
+    "node-hid": "^3.5.0",
+    "qrcode-generator": "^2.0.4",
+    "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  },
+  "author": "zJose006",
+  "homepage": "https://github.com/zJose006/streamdeck-universal",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/zJose006/streamdeck-universal.git"
+  },
+  "build": {
+    "appId": "io.github.zjose006.streamdeck-universal",
+    "asar": false,
+    "npmRebuild": false,
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "src/ui/app.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "StreamDeck-Universal-Setup-${version}.${ext}"
+    }
+  }
+}

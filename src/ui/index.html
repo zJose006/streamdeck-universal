@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; media-src file:">
+  <title>StreamDeck Universal</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header id="titlebar">
+    <span><i data-icon="layout-grid"></i>StreamDeck Universal</span>
+    <button id="help" aria-label="Ayuda" aria-describedby="help-text"><i data-icon="circle-help"></i></button>
+    <div id="help-text" role="tooltip">
+      <p>Haz clic en una tecla para editarla, o arrastra una acción encima.</p>
+      <dl>
+        <dt><kbd>Flechas</kbd></dt><dd>Moverte entre teclas</dd>
+        <dt><kbd>Ctrl</kbd> <kbd>C</kbd></dt><dd>Copiar</dd>
+        <dt><kbd>Ctrl</kbd> <kbd>V</kbd></dt><dd>Pegar</dd>
+        <dt><kbd>Supr</kbd></dt><dd>Vaciar</dd>
+        <dt><kbd>Ctrl</kbd> <kbd>Z</kbd></dt><dd>Deshacer</dd>
+        <dt><kbd>Ctrl</kbd> <kbd>F</kbd></dt><dd>Buscar una acción</dd>
+        <dt><kbd>Clic derecho</kbd></dt><dd>Más opciones</dd>
+      </dl>
+    </div>
+    <button id="minimize" title="Minimizar" aria-label="Minimizar"><i data-icon="minus"></i></button>
+    <button id="maximize"></button>
+    <button id="close-window" title="Cerrar la ventana (la app sigue en marcha)" aria-label="Cerrar la ventana"><i data-icon="x"></i></button>
+  </header>
+  <aside id="library" aria-label="Acciones">
+    <label id="search-box"><i data-icon="search"></i><input id="search" type="search" placeholder="Buscar una acción" aria-label="Buscar una acción"></label>
+    <div id="actions"></div>
+    <p id="no-results" hidden>Ninguna acción coincide.</p>
+    <button id="install"><i data-icon="puzzle"></i>Instalar plugin…</button>
+  </aside>
+  <div id="scrim"></div>
+
+  <main>
+    <div id="sweep" aria-hidden="true"></div>
+    <header>
+      <button id="toggle-library" class="icon" title="Acciones" aria-label="Mostrar acciones" aria-expanded="false"><i data-icon="panel-left"></i></button>
+      <select id="profile" aria-label="Perfil"></select>
+      <button id="profile-options" class="icon" title="Opciones del perfil" aria-label="Opciones del perfil"><i data-icon="sliders-horizontal"></i></button>
+      <button id="undo" class="icon" title="Deshacer (Ctrl+Z)" aria-label="Deshacer"><i data-icon="undo-2"></i></button>
+      <span id="status" role="status"></span>
+      <button id="open-remote" class="icon" title="Usar en el móvil" aria-label="Usar en el móvil"><i data-icon="smartphone"></i></button>
+      <button id="quit" aria-label="Salir del todo" title="Salir del todo: la X solo esconde la ventana"><i data-icon="power"></i><span>Salir del todo</span></button>
+    </header>
+
+    <div id="stage">
+      <div id="deck" role="group" aria-label="Teclas"></div>
+      <nav id="pages" aria-label="Páginas"></nav>
+    </div>
+
+    <footer>
+      <label title="Brillo del aparato"><i data-icon="sun"></i><span class="sr">Brillo</span><input id="brightness" type="range" min="0" max="100" step="5"><output id="brightness-value"></output></label>
+      <label title="Apagar la pantalla del aparato si no se usa"><i data-icon="moon"></i><span>Apagar pantalla</span>
+        <select id="screen-off">
+          <option value="0">Nunca</option><option value="5">A los 5 min</option><option value="15">A los 15 min</option>
+          <option value="30">A los 30 min</option><option value="60">A la hora</option>
+        </select>
+      </label>
+      <label title="Usa el perfil ligado al programa que tengas delante"><input id="follow" class="switch" type="checkbox" role="switch">Perfil según el programa</label>
+      <label title="Los iconos se mueven al pulsar su tecla; los GIF, siempre"><input id="animate" class="switch" type="checkbox" role="switch">Iconos animados</label>
+      <label><input id="autostart" class="switch" type="checkbox" role="switch">Iniciar con Windows</label>
+    </footer>
+  </main>
+
+  <aside id="inspector" aria-label="Ajustes de la tecla">
+    <div id="editor" hidden>
+      <header>
+        <button id="preview" title="Cambiar icono" aria-label="Cambiar icono"><canvas width="144" height="144"></canvas><i data-icon="pencil"></i></button>
+        <div><h2 id="action-name"></h2><p id="action-place"></p></div>
+        <button id="close-editor" class="icon" title="Cerrar (Esc)" aria-label="Cerrar ajustes"><i data-icon="x"></i></button>
+      </header>
+      <label>Título <input id="title" type="text" placeholder="Automático"></label>
+      <div class="row" id="title-style">
+        <label>Tamaño
+          <select id="title-size"><option value="">Auto</option><option value="18">Pequeño</option><option value="24">Medio</option><option value="36">Grande</option></select>
+        </label>
+        <label>Posición
+          <select id="title-align"><option value="">Auto</option><option value="top">Arriba</option><option value="middle">Centro</option><option value="bottom">Abajo</option></select>
+        </label>
+        <label class="color">Texto <input id="title-color" type="color"></label>
+        <label class="color">Fondo <input id="key-bg" type="color"></label>
+      </div>
+      <div id="settings"></div>
+      <div class="row">
+        <button id="test"><i data-icon="play"></i>Probar</button>
+        <button id="clear"><i data-icon="trash-2"></i>Vaciar</button>
+      </div>
+      <div id="plugin-settings"></div>
+    </div>
+  </aside>
+
+  <div id="menu" popover role="menu"></div>
+  <div id="radial" popover role="menu" aria-label="Añadir acción"></div>
+  <div id="toast" popover="manual" role="status"><span></span><button hidden>Deshacer</button></div>
+
+  <dialog id="gallery" aria-labelledby="gallery-title">
+    <h2 id="gallery-title">Icono de la tecla</h2>
+    <div id="icons"></div>
+    <div class="grid">
+      <button id="pick-icon"><i data-icon="image"></i>Usar una imagen o GIF…</button>
+      <button id="no-icon"><i data-icon="ban"></i>Sin icono</button>
+      <button id="reset-look"><i data-icon="undo-2"></i>Aspecto original</button>
+      <button id="close-gallery">Cerrar</button>
+    </div>
+    <input id="icon-file" type="file" accept="image/*" hidden>
+  </dialog>
+  <dialog id="profile-dialog" aria-labelledby="profile-name">
+    <h2 id="profile-name"></h2>
+    <label>Cambiar a este perfil al usar estos programas (separados por comas)
+      <input id="profile-app" type="text" placeholder="Ninguno">
+    </label>
+    <select id="running" aria-label="Añadir un programa abierto"></select>
+    <div class="grid">
+      <button id="rename-profile"><i data-icon="pencil"></i>Renombrar</button>
+      <button id="add-profile"><i data-icon="plus"></i>Nuevo perfil</button>
+      <button id="duplicate-profile"><i data-icon="copy"></i>Duplicar</button>
+      <button id="remove-profile"><i data-icon="trash-2"></i>Borrar</button>
+      <button id="import-profile"><i data-icon="download"></i>Importar…</button>
+      <button id="export-profile"><i data-icon="upload"></i>Exportar…</button>
+    </div>
+    <select id="templates" aria-label="Crear un perfil ya hecho"></select>
+    <form method="dialog"><button>Cerrar</button></form>
+  </dialog>
+  <dialog id="remote" aria-labelledby="remote-title">
+    <h2 id="remote-title">Usar en el móvil</h2>
+    <label class="check"><input id="remote-on" class="switch" type="checkbox" role="switch">Permitir la conexión desde la red local</label>
+    <div id="remote-link" hidden>
+      <img id="remote-qr" alt="Código QR con el enlace" width="220" height="220">
+      <p id="remote-status" role="status"></p>
+      <ol>
+        <li>Conecta el móvil a la misma red que este PC.</li>
+        <li>Escanea el código con la cámara y ábrelo en Chrome.</li>
+        <li>En el menú de Chrome, elige «Añadir a pantalla de inicio».</li>
+      </ol>
+      <label>Enlace<input id="remote-url" type="text" readonly></label>
+      <p>Quien tenga este enlace puede pulsar tus teclas desde tu red. No lo compartas.</p>
+      <button id="remote-new" title="Los móviles que usaban el anterior dejan de entrar"><i data-icon="refresh-cw"></i>Crear un enlace nuevo</button>
+    </div>
+    <form method="dialog"><button>Cerrar</button></form>
+  </dialog>
+  <dialog id="rename">
+    <form method="dialog">
+      <label>Nombre nuevo <input id="new-name" type="text" required maxlength="40"></label>
+      <div class="row">
+        <button value="ok" class="primary">Guardar</button>
+        <button value="cancel" formnovalidate>Cancelar</button>
+      </div>
+    </form>
+  </dialog>
+  <script src="icons.js"></script>
+  <script src="motion.js"></script>
+  <script src="ui.js"></script>
+</body>
+</html>
